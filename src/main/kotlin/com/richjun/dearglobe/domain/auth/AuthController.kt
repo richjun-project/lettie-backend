@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1")
 class AuthController(
     private val authService: AuthService
 ) {
@@ -24,7 +24,7 @@ class AuthController(
     @PostMapping("/login")
     fun login(@RequestBody request: LoginRequest): ResponseEntity<TokenResponse> {
         return ResponseEntity.ok(authService.login(request))
-    }
+    }t add
 
     @PostMapping("/refresh")
     fun refresh(@RequestBody request: RefreshTokenRequest): ResponseEntity<TokenResponse> {
