@@ -37,6 +37,10 @@ class User(
         this.refreshToken = refreshToken
     }
 
+    fun updatePassword(newPassword: String) {
+        this.password = newPassword
+    }
+
     fun getRefreshToken(): String? = refreshToken
 
     fun getEmail(): String = email

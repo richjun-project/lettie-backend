@@ -8,15 +8,18 @@ import com.richjun.dearglobe.global.exception.DuplicateEmailException
 import com.richjun.dearglobe.global.exception.InvalidCredentialsException
 import com.richjun.dearglobe.global.exception.InvalidTokenException
 import com.richjun.dearglobe.global.exception.UserNotFoundException
+import com.richjun.dearglobe.global.service.EmailService
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import kotlin.random.Random
 
 @Service
 class AuthService(
     private val userRepository: UserRepository,
     private val passwordEncoder: PasswordEncoder,
-    private val jwtTokenProvider: JwtTokenProvider
+    private val jwtTokenProvider: JwtTokenProvider,
+    private val emailService: EmailService
 ) {
 
     @Transactional
@@ -86,6 +89,31 @@ class AuthService(
         val maskedEmail = maskEmail(email)
 
         return FindEmailResponse(email, maskedEmail)
+    }
+
+    @Transactional
+    fun resetPassword(request: ResetPasswordRequest): ResetPasswordResponse {
+        val user = userRepository.findByEmail(request.email)
+            ?: throw UserNotFoundException("해당 이메일로 등록된 계정을 찾을 수 없습니다.")
+        println("user = ${user.getEmail()}");
+
+        val temporaryPassword = generateTemporaryPassword()
+        println("temporaryPassword = $temporaryPassword");
+        user.updatePassword(passwordEncoder.encode(temporaryPassword))
+        println("temporaryPassword = $temporaryPassword");
+        
+        emailService.sendPasswordResetEmail(user.getEmail(), temporaryPassword)
+        println("sendmeail = ${user.getEmail()}");
+        
+        return ResetPasswordResponse()
+    }
+
+    private fun generateTemporaryPassword(): String {
+        val charPool = ('a'..'z') + ('A'..'Z') + ('0'..'9') + "!@#$%^&*"
+        return (1..12)
+            .map { Random.nextInt(0, charPool.size) }
+            .map(charPool::get)
+            .joinToString("")
     }
 
     private fun maskEmail(email: String): String {

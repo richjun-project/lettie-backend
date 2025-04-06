@@ -16,10 +16,18 @@ spring:
           allow_jdbc_metadata_access: false
     database: mysql
     database-platform: org.hibernate.dialect.MySQLDialect
-
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 jwt:
-  secret-key: "your-256-bit-secret-key-here-please-change-this-in-production"
+  secret-key: ${JWT_SECRET_KEY}
   access-token-expiration: 3600000  # 1시간
   refresh-token-expiration: 604800000  # 7일
 
@@ -31,5 +39,5 @@ cloud:
     region:
       static: ap-northeast-2
     credentials:
-#      access-key: AKIAQSS5YLXRHTPN6WVF
-#      secret-key: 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
+      access-key: ${AWS_ACCESS_KEY}
+      secret-key: ${AWS_SECRET_KEY}

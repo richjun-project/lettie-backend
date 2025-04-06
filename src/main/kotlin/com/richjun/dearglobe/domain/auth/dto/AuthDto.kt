@@ -75,4 +75,14 @@ data class FindEmailRequest(
 data class FindEmailResponse(
     val email: String,
     val maskedEmail: String
+)
+
+data class ResetPasswordRequest(
+    @field:NotBlank(message = "이메일은 필수입니다.")
+    @field:Email(message = "올바른 이메일 형식이 아닙니다.")
+    val email: String
+)
+
+data class ResetPasswordResponse(
+    val message: String = "임시 비밀번호가 이메일로 전송되었습니다."
 ) 

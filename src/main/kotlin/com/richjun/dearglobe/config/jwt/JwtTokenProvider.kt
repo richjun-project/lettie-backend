@@ -14,9 +14,8 @@ class JwtTokenProvider(
     private val jwtProperties: JwtProperties,
     private val userDetailsService: UserDetailsService
 ) {
-    private val secretKey: SecretKey = Keys.hmacShaKeyFor(
-        jwtProperties.secretKey.toByteArray()
-    )
+    // 안전한 키 생성 (SignatureAlgorithm.HS256에 맞는 최소 256비트 키)
+    private val secretKey: SecretKey = Keys.secretKeyFor(SignatureAlgorithm.HS256)
 
     fun createAccessToken(email: String): String {
         return createToken(email, jwtProperties.accessTokenExpiration)

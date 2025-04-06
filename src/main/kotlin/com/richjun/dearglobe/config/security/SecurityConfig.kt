@@ -27,10 +27,11 @@ class SecurityConfig(
                 it.requestMatchers(
                     "/api/auth/**",
                     "/api/v1/auth/**",
-                    "/api/v1/signup",
-                    "/api/v1/login",
-                    "/api/v1/refresh",
-                    "/api/v1/find-email"
+                    "/api/v1/auth/signup",
+                    "/api/v1/auth/login",
+                    "/api/v1/auth/reissue",
+                    "/api/v1/auth/find-email",
+                    "/api/v1/auth/reset-password"
                 ).permitAll()
                    .anyRequest().authenticated()
             }
