@@ -24,7 +24,7 @@ class AuthController(
     @PostMapping("/login")
     fun login(@RequestBody request: LoginRequest): ResponseEntity<TokenResponse> {
         return ResponseEntity.ok(authService.login(request))
-    }t add
+    }
 
     @PostMapping("/refresh")
     fun refresh(@RequestBody request: RefreshTokenRequest): ResponseEntity<TokenResponse> {
