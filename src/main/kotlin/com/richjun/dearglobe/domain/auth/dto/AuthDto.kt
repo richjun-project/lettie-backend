@@ -54,4 +54,25 @@ data class TokenResponse(
 data class RefreshTokenRequest(
     @field:NotBlank(message = "리프레시 토큰은 필수입니다.")
     val refreshToken: String
+)
+
+data class FindEmailRequest(
+    @field:NotBlank(message = "국가번호는 필수입니다.")
+    @field:Pattern(
+        regexp = "^\\+[1-9]\\d{0,2}$",
+        message = "올바른 국가번호 형식이 아닙니다. (예: +82)"
+    )
+    val countryCode: String,
+
+    @field:NotBlank(message = "전화번호는 필수입니다.")
+    @field:Pattern(
+        regexp = "^[0-9]{9,11}$",
+        message = "올바른 전화번호 형식이 아닙니다. (9-11자리 숫자)"
+    )
+    val phoneNumber: String
+)
+
+data class FindEmailResponse(
+    val email: String,
+    val maskedEmail: String
 ) 

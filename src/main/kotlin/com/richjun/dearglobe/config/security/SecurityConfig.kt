@@ -29,7 +29,8 @@ class SecurityConfig(
                     "/api/v1/auth/**",
                     "/api/v1/signup",
                     "/api/v1/login",
-                    "/api/v1/refresh"
+                    "/api/v1/refresh",
+                    "/api/v1/find-email"
                 ).permitAll()
                    .anyRequest().authenticated()
             }

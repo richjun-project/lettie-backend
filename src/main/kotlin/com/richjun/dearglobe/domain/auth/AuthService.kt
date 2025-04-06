@@ -1,9 +1,7 @@
 package com.richjun.dearglobe.domain.auth
 
 import com.richjun.dearglobe.config.jwt.JwtTokenProvider
-import com.richjun.dearglobe.domain.auth.dto.LoginRequest
-import com.richjun.dearglobe.domain.auth.dto.SignUpRequest
-import com.richjun.dearglobe.domain.auth.dto.TokenResponse
+import com.richjun.dearglobe.domain.auth.dto.*
 import com.richjun.dearglobe.domain.user.User
 import com.richjun.dearglobe.domain.user.UserRepository
 import com.richjun.dearglobe.global.exception.DuplicateEmailException
@@ -77,5 +75,31 @@ class AuthService(
         user.updateRefreshToken(newRefreshToken)
         
         return TokenResponse(newAccessToken, newRefreshToken)
+    }
+
+    @Transactional(readOnly = true)
+    fun findEmail(request: FindEmailRequest): FindEmailResponse {
+        val user = userRepository.findByCountryCodeAndPhoneNumber(request.countryCode, request.phoneNumber)
+            ?: throw UserNotFoundException("해당 전화번호로 등록된 계정을 찾을 수 없습니다.")
+
+        val email = user.getEmail()
+        val maskedEmail = maskEmail(email)
+
+        return FindEmailResponse(email, maskedEmail)
+    }
+
+    private fun maskEmail(email: String): String {
+        val atIndex = email.indexOf('@')
+        if (atIndex <= 1) return email
+
+        val localPart = email.substring(0, atIndex)
+        val domain = email.substring(atIndex)
+
+        val maskedLength = (localPart.length * 0.6).toInt()
+        val visibleLength = localPart.length - maskedLength
+
+        return localPart.substring(0, visibleLength) +
+                "*".repeat(maskedLength) +
+                domain
     }
 } 

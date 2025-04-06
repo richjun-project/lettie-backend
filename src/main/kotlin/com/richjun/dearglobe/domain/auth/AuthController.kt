@@ -4,6 +4,8 @@ import com.richjun.dearglobe.domain.auth.dto.LoginRequest
 import com.richjun.dearglobe.domain.auth.dto.RefreshTokenRequest
 import com.richjun.dearglobe.domain.auth.dto.SignUpRequest
 import com.richjun.dearglobe.domain.auth.dto.TokenResponse
+import com.richjun.dearglobe.domain.auth.dto.FindEmailRequest
+import com.richjun.dearglobe.domain.auth.dto.FindEmailResponse
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -30,5 +32,10 @@ class AuthController(
     @PostMapping("/refresh")
     fun refresh(@Valid @RequestBody request: RefreshTokenRequest): ResponseEntity<TokenResponse> {
         return ResponseEntity.ok(authService.refresh(request.refreshToken))
+    }
+
+    @PostMapping("/find-email")
+    fun findEmail(@Valid @RequestBody request: FindEmailRequest): ResponseEntity<FindEmailResponse> {
+        return ResponseEntity.ok(authService.findEmail(request))
     }
 } 
