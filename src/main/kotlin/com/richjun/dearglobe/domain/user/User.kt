@@ -20,6 +20,12 @@ class User(
     @Column(nullable = false)
     private var nickname: String,
 
+    @Column(name = "country_code", nullable = false)
+    private var countryCode: String,
+
+    @Column(name = "phone_number", nullable = false)
+    private var phoneNumber: String,
+
     @Enumerated(EnumType.STRING)
     private var role: Role = Role.USER,
 
@@ -36,6 +42,10 @@ class User(
     fun getEmail(): String = email
 
     fun getNickname(): String = nickname
+
+    fun getCountryCode(): String = countryCode
+
+    fun getPhoneNumber(): String = phoneNumber
 
     override fun getAuthorities(): Collection<GrantedAuthority> =
         listOf(SimpleGrantedAuthority("ROLE_${role.name}"))

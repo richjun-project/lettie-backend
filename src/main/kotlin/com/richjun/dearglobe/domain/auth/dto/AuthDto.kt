@@ -20,7 +20,21 @@ data class SignUpRequest(
 
     @field:NotBlank(message = "닉네임은 필수입니다.")
     @field:Size(min = 2, max = 10, message = "닉네임은 2자 이상 10자 이하여야 합니다.")
-    val nickname: String
+    val nickname: String,
+
+    @field:NotBlank(message = "국가번호는 필수입니다.")
+    @field:Pattern(
+        regexp = "^\\+[1-9]\\d{0,2}$",
+        message = "올바른 국가번호 형식이 아닙니다. (예: +82)"
+    )
+    val countryCode: String,
+
+    @field:NotBlank(message = "전화번호는 필수입니다.")
+    @field:Pattern(
+        regexp = "^[0-9]{9,11}$",
+        message = "올바른 전화번호 형식이 아닙니다. (9-11자리 숫자)"
+    )
+    val phoneNumber: String
 )
 
 data class LoginRequest(

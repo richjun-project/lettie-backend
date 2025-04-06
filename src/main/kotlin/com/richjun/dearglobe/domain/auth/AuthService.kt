@@ -30,7 +30,9 @@ class AuthService(
         val user = User(
             email = request.email,
             password = passwordEncoder.encode(request.password),
-            nickname = request.nickname
+            nickname = request.nickname,
+            countryCode = request.countryCode,
+            phoneNumber = request.phoneNumber
         )
         
         userRepository.save(user)
