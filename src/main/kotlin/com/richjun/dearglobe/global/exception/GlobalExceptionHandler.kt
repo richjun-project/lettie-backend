@@ -111,6 +111,16 @@ class GlobalExceptionHandler {
             .body(ErrorResponse.of(ErrorCode.INTERNAL_SERVER_ERROR, HttpStatus.INTERNAL_SERVER_ERROR.value()))
     }
 
+    @ExceptionHandler(FileUploadException::class)
+    fun handleFileUploadException(e: FileUploadException): ResponseEntity<ErrorResponse> {
+        val errorResponse = ErrorResponse(
+            status = HttpStatus.BAD_REQUEST.value(),
+            code = "FILE_001",
+            message = e.message ?: "파일 업로드에 실패했습니다."
+        )
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse)
+    }
+
     @ExceptionHandler(InvalidPasswordException::class)
     fun handleInvalidPasswordException(e: InvalidPasswordException): ResponseEntity<ErrorResponse> {
         val errorResponse = ErrorResponse(
