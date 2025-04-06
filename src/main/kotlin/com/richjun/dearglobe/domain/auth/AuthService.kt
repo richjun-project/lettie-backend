@@ -6,7 +6,10 @@ import com.richjun.dearglobe.domain.auth.dto.SignUpRequest
 import com.richjun.dearglobe.domain.auth.dto.TokenResponse
 import com.richjun.dearglobe.domain.user.User
 import com.richjun.dearglobe.domain.user.UserRepository
-import org.springframework.security.authentication.BadCredentialsException
+import com.richjun.dearglobe.global.exception.DuplicateEmailException
+import com.richjun.dearglobe.global.exception.InvalidCredentialsException
+import com.richjun.dearglobe.global.exception.InvalidTokenException
+import com.richjun.dearglobe.global.exception.UserNotFoundException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -21,7 +24,7 @@ class AuthService(
     @Transactional
     fun signUp(request: SignUpRequest): TokenResponse {
         if (userRepository.existsByEmail(request.email)) {
-            throw IllegalArgumentException("이미 존재하는 이메일입니다.")
+            throw DuplicateEmailException()
         }
 
         val user = User(
@@ -43,10 +46,10 @@ class AuthService(
     @Transactional
     fun login(request: LoginRequest): TokenResponse {
         val user = userRepository.findByEmail(request.email)
-            ?: throw BadCredentialsException("잘못된 이메일 또는 비밀번호입니다.")
+            ?: throw UserNotFoundException()
 
         if (!passwordEncoder.matches(request.password, user.password)) {
-            throw BadCredentialsException("잘못된 이메일 또는 비밀번호입니다.")
+            throw InvalidCredentialsException()
         }
 
         val accessToken = jwtTokenProvider.createAccessToken(user.getEmail())
@@ -60,11 +63,11 @@ class AuthService(
     @Transactional
     fun refresh(refreshToken: String): TokenResponse {
         if (!jwtTokenProvider.validateToken(refreshToken)) {
-            throw IllegalArgumentException("유효하지 않은 리프레시 토큰입니다.")
+            throw InvalidTokenException()
         }
 
         val user = userRepository.findByRefreshToken(refreshToken)
-            ?: throw IllegalArgumentException("리프레시 토큰에 해당하는 사용자가 없습니다.")
+            ?: throw InvalidTokenException()
 
         val newAccessToken = jwtTokenProvider.createAccessToken(user.getEmail())
         val newRefreshToken = jwtTokenProvider.createRefreshToken(user.getEmail())

@@ -1,0 +1,24 @@
+package com.richjun.dearglobe.global.exception
+
+enum class ErrorCode(
+    val code: String,
+    val message: String
+) {
+    // 인증 관련 에러
+    INVALID_TOKEN("AUTH_001", "유효하지 않은 토큰입니다."),
+    TOKEN_EXPIRED("AUTH_002", "만료된 토큰입니다."),
+    INVALID_CREDENTIALS("AUTH_003", "잘못된 이메일 또는 비밀번호입니다."),
+    
+    // 사용자 관련 에러
+    USER_NOT_FOUND("USER_001", "사용자를 찾을 수 없습니다."),
+    DUPLICATE_EMAIL("USER_002", "이미 존재하는 이메일입니다."),
+    
+    // 서버 에러
+    INTERNAL_SERVER_ERROR("SERVER_001", "서버 내부 에러가 발생했습니다."),
+    
+    // 유효성 검사 에러
+    INVALID_INPUT_VALUE("COMMON_001", "잘못된 입력값입니다."),
+    METHOD_NOT_ALLOWED("COMMON_002", "지원하지 않는 HTTP 메서드입니다."),
+    INVALID_TYPE_VALUE("COMMON_003", "잘못된 타입의 값입니다."),
+    MISSING_REQUEST_PARAMETER("COMMON_004", "필수 파라미터가 누락되었습니다.")
+} 

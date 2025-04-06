@@ -24,7 +24,13 @@ class SecurityConfig(
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
-                it.requestMatchers("/api/auth/**").permitAll()
+                it.requestMatchers(
+                    "/api/auth/**",
+                    "/api/v1/auth/**",
+                    "/api/v1/signup",
+                    "/api/v1/login",
+                    "/api/v1/refresh"
+                ).permitAll()
                    .anyRequest().authenticated()
             }
             .addFilterBefore(
