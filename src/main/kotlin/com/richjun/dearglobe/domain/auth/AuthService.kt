@@ -4,10 +4,7 @@ import com.richjun.dearglobe.config.jwt.JwtTokenProvider
 import com.richjun.dearglobe.domain.auth.dto.*
 import com.richjun.dearglobe.domain.user.User
 import com.richjun.dearglobe.domain.user.UserRepository
-import com.richjun.dearglobe.global.exception.DuplicateEmailException
-import com.richjun.dearglobe.global.exception.InvalidCredentialsException
-import com.richjun.dearglobe.global.exception.InvalidTokenException
-import com.richjun.dearglobe.global.exception.UserNotFoundException
+import com.richjun.dearglobe.global.exception.*
 import com.richjun.dearglobe.global.service.EmailService
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
@@ -101,6 +98,29 @@ class AuthService(
         emailService.sendPasswordResetEmail(user.getEmail(), temporaryPassword)
 
         return ResetPasswordResponse()
+    }
+
+    @Transactional
+    fun changePassword(email: String, request: ChangePasswordRequest): ChangePasswordResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+
+        if (!passwordEncoder.matches(request.currentPassword, user.password)) {
+            throw InvalidPasswordException("현재 비밀번호가 일치하지 않습니다.")
+        }
+
+        if (request.newPassword != request.newPasswordConfirm) {
+            throw InvalidPasswordException("새로운 비밀번호와 확인 비밀번호가 일치하지 않습니다.")
+        }
+
+        if (passwordEncoder.matches(request.newPassword, user.password)) {
+            throw InvalidPasswordException("새로운 비밀번호는 현재 비밀번호와 달라야 합니다.")
+        }
+
+        user.updatePassword(passwordEncoder.encode(request.newPassword))
+        userRepository.save(user)
+
+        return ChangePasswordResponse()
     }
 
     private fun generateTemporaryPassword(): String {

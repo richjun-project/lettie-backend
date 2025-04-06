@@ -85,4 +85,23 @@ data class ResetPasswordRequest(
 
 data class ResetPasswordResponse(
     val message: String = "임시 비밀번호가 이메일로 전송되었습니다."
+)
+
+data class ChangePasswordRequest(
+    @field:NotBlank(message = "현재 비밀번호를 입력해주세요.")
+    val currentPassword: String,
+
+    @field:NotBlank(message = "새로운 비밀번호를 입력해주세요.")
+    @field:Pattern(
+        regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$",
+        message = "비밀번호는 8자 이상이며, 영문자, 숫자, 특수문자를 포함해야 합니다."
+    )
+    val newPassword: String,
+
+    @field:NotBlank(message = "새로운 비밀번호 확인을 입력해주세요.")
+    val newPasswordConfirm: String
+)
+
+data class ChangePasswordResponse(
+    val message: String = "비밀번호가 성공적으로 변경되었습니다."
 ) 

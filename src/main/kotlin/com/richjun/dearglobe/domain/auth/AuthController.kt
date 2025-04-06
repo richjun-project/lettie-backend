@@ -8,12 +8,16 @@ import com.richjun.dearglobe.domain.auth.dto.FindEmailRequest
 import com.richjun.dearglobe.domain.auth.dto.FindEmailResponse
 import com.richjun.dearglobe.domain.auth.dto.ResetPasswordRequest
 import com.richjun.dearglobe.domain.auth.dto.ResetPasswordResponse
+import com.richjun.dearglobe.domain.auth.dto.ChangePasswordRequest
+import com.richjun.dearglobe.domain.auth.dto.ChangePasswordResponse
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.core.userdetails.UserDetails
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -44,5 +48,13 @@ class AuthController(
     @PostMapping("/reset-password")
     fun resetPassword(@Valid @RequestBody request: ResetPasswordRequest): ResponseEntity<ResetPasswordResponse> {
         return ResponseEntity.ok(authService.resetPassword(request))
+    }
+
+    @PostMapping("/change-password")
+    fun changePassword(
+        @AuthenticationPrincipal userDetails: UserDetails,
+        @Valid @RequestBody request: ChangePasswordRequest
+    ): ResponseEntity<ChangePasswordResponse> {
+        return ResponseEntity.ok(authService.changePassword(userDetails.username, request))
     }
 } 
