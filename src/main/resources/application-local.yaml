@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3307/dearglobe?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ggprgrkjh
+    password: rlawnfpr12
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        show_sql: true
+        format_sql: true
+        boot:
+          allow_jdbc_metadata_access: false
+    database: mysql
+    database-platform: org.hibernate.dialect.MySQLDialect
+
+
+jwt:
+  secret: badcadscasdfasdfasdfasdfasdfasdfasdfasdfasf
+
+cloud:
+  aws:
+    s3:
+      bucket: dearglobe
+      folder: images/
+    region:
+      static: ap-northeast-2
+    credentials:
+#      access-key: AKIAQSS5YLXRHTPN6WVF
+#      secret-key: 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
