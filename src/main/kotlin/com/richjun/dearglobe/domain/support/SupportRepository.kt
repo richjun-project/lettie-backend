@@ -11,6 +11,6 @@ interface NoticeRepository : JpaRepository<Notice, Long> {
 
 @Repository
 interface FaqRepository : JpaRepository<Faq, Long> {
-    fun findByIsActiveTrueOrderByCategoryAscOrderAsc(): List<Faq>
-    fun findByIsActiveTrueAndCategoryOrderByOrderAsc(category: FaqCategory): List<Faq>
+    fun findByIsActiveTrueOrderByCategoryAscDisplayOrderAsc(): List<Faq>
+    fun findByIsActiveTrueAndCategoryOrderByDisplayOrderAsc(category: FaqCategory): List<Faq>
 } 

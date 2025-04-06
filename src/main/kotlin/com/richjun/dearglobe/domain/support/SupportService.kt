@@ -69,7 +69,7 @@ class SupportService(
 
     @Transactional(readOnly = true)
     fun getFaqs(): FaqListResponse {
-        val faqs = faqRepository.findByIsActiveTrueOrderByCategoryAscOrderAsc()
+        val faqs = faqRepository.findByIsActiveTrueOrderByCategoryAscDisplayOrderAsc()
         
         // 카테고리별로 그룹화
         val groupedFaqs = faqs.groupBy { it.category }
@@ -93,7 +93,7 @@ class SupportService(
 
     @Transactional(readOnly = true)
     fun getFaqsByCategory(category: FaqCategory): FaqCategoryResponse {
-        val faqs = faqRepository.findByIsActiveTrueAndCategoryOrderByOrderAsc(category)
+        val faqs = faqRepository.findByIsActiveTrueAndCategoryOrderByDisplayOrderAsc(category)
         
         return FaqCategoryResponse(
             category = category,

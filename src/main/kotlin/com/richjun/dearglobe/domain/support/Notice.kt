@@ -62,7 +62,7 @@ class Faq(
     var category: FaqCategory,
 
     @Column(nullable = false)
-    var order: Int = 0,
+    var displayOrder: Int = 0,
 
     @Column(nullable = false)
     var isActive: Boolean = true,
