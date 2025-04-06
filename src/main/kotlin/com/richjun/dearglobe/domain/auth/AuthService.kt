@@ -83,7 +83,7 @@ class AuthService(
     @Transactional(readOnly = true)
     fun findEmail(request: FindEmailRequest): FindEmailResponse {
         val user = userRepository.findByCountryCodeAndPhoneNumber(request.countryCode, request.phoneNumber)
-            ?: throw UserNotFoundException("해당 전화번호로 등록된 계정을 찾을 수 없습니다.")
+            ?: throw UserNotFoundException()
 
         val email = user.getEmail()
         val maskedEmail = maskEmail(email)
