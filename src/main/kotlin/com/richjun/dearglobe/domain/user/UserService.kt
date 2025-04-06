@@ -1,8 +1,6 @@
 package com.richjun.dearglobe.domain.user
 
-import com.richjun.dearglobe.domain.user.dto.ProfileResponse
-import com.richjun.dearglobe.domain.user.dto.UpdateProfileRequest
-import com.richjun.dearglobe.domain.user.dto.UpdateProfileResponse
+import com.richjun.dearglobe.domain.user.dto.*
 import com.richjun.dearglobe.global.exception.UserNotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -12,19 +10,41 @@ class UserService(
     private val userRepository: UserRepository
 ) {
     @Transactional
-    fun updateProfile(email: String, request: UpdateProfileRequest): UpdateProfileResponse {
+    fun updateProfile(email: String, request: ProfileUpdateRequest): ProfileResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
 
         user.updateProfile(
-            gender = request.gender,
+            nickname = request.nickname,
+            gender = request.gender?.let { Gender.valueOf(it.uppercase()) },
             age = request.age,
-            bio = request.bio,
-            profileImageUrl = request.profileImageUrl,
-            interests = request.interests
+            country = request.country,
+            countryFlag = request.countryFlag,
+            languages = request.languages,
+            occupation = request.occupation,
+            interests = request.interests.toSet()
         )
+        
+        userRepository.save(user)
 
-        return UpdateProfileResponse()
+        // 젬 카운트는 실제 서비스에서는 GemService에서 가져와야 함
+        // 여기서는 임시로 0 설정
+        val gemCount = 0
+
+        return ProfileResponse(
+            id = user.id,
+            email = user.getEmail(),
+            nickname = user.nickname,
+            gender = user.gender?.name?.lowercase(),
+            age = user.age,
+            country = user.country,
+            countryFlag = user.countryFlag,
+            languages = user.languages ?: listOf(),
+            occupation = user.occupation,
+            interests = user.interests.toList(),
+            profileImageUrl = user.profileImageUrl,
+            gemCount = gemCount
+        )
     }
 
     @Transactional(readOnly = true)
@@ -32,14 +52,91 @@ class UserService(
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
 
+        // 젬 카운트는 실제 서비스에서는 GemService에서 가져와야 함
+        // 여기서는 임시로 0 설정
+        val gemCount = 0
+
         return ProfileResponse(
+            id = user.id,
             email = user.getEmail(),
             nickname = user.nickname,
-            gender = user.gender,
+            gender = user.gender?.name?.lowercase(),
             age = user.age,
-            bio = user.bio,
+            country = user.country,
+            countryFlag = user.countryFlag,
+            languages = user.languages ?: listOf(),
+            occupation = user.occupation,
+            interests = user.interests.toList(),
             profileImageUrl = user.profileImageUrl,
-            interests = user.interests
+            gemCount = gemCount
         )
+    }
+    
+    @Transactional(readOnly = true)
+    fun getAvailableInterests(): InterestResponse {
+        // 실제 구현에서는 DB나 설정에서 가져오는 로직 구현
+        val interests = listOf("영화", "여행", "음악", "요리", "독서", "스포츠", "게임", "미술", "댄스", "사진")
+        return InterestResponse(interests)
+    }
+    
+    @Transactional(readOnly = true)
+    fun getNotificationSettings(email: String): NotificationSettingsResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+            
+        // 실제 구현에서는 사용자의 알림 설정을 가져오는 로직 구현
+        // 여기서는 기본값 반환
+        return NotificationSettingsResponse(
+            newLetterNotification = true,
+            contactExchangeNotification = true,
+            systemNotification = true
+        )
+    }
+    
+    @Transactional
+    fun updateNotificationSettings(email: String, request: NotificationSettingsUpdateRequest): NotificationSettingsResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+            
+        // 실제 구현에서는 사용자의 알림 설정을 업데이트하는 로직 구현
+        // 여기서는 입력 값을 그대로 반환
+        return NotificationSettingsResponse(
+            newLetterNotification = request.newLetterNotification,
+            contactExchangeNotification = request.contactExchangeNotification,
+            systemNotification = request.systemNotification
+        )
+    }
+    
+    @Transactional(readOnly = true)
+    fun getLanguageSettings(email: String): LanguageSettingsResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+            
+        // 실제 구현에서는 사용자의 언어 설정을 가져오는 로직 구현
+        // 여기서는 기본값 반환
+        return LanguageSettingsResponse(
+            language = "ko"
+        )
+    }
+    
+    @Transactional
+    fun updateLanguageSettings(email: String, request: LanguageSettingsUpdateRequest): LanguageSettingsResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+            
+        // 실제 구현에서는 사용자의 언어 설정을 업데이트하는 로직 구현
+        // 여기서는 입력 값을 그대로 반환
+        return LanguageSettingsResponse(
+            language = request.language
+        )
+    }
+    
+    @Transactional
+    fun logout(email: String) {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+            
+        // 실제 구현에서는 로그아웃 처리 로직 구현
+        // 예: refreshToken 무효화, 세션 종료 등
     }
 } 

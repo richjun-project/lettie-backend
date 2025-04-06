@@ -40,6 +40,23 @@ class User(
     @Column
     var age: Int? = null,
 
+    @Column
+    var country: String? = null,
+
+    @Column
+    var countryFlag: String? = null,
+
+    @ElementCollection
+    @CollectionTable(
+        name = "user_languages",
+        joinColumns = [JoinColumn(name = "user_id")]
+    )
+    @Column(name = "language")
+    var languages: List<String>? = null,
+
+    @Column
+    var occupation: String? = null,
+
     @Column(columnDefinition = "TEXT")
     var bio: String? = null,
 
@@ -74,18 +91,31 @@ class User(
     fun getEmail(): String = email
 
     fun updateProfile(
-        gender: Gender?,
-        age: Int?,
-        bio: String?,
-        profileImageUrl: String?,
-        interests: Set<String>
+        nickname: String? = null,
+        gender: Gender? = null,
+        age: Int? = null,
+        country: String? = null,
+        countryFlag: String? = null,
+        languages: List<String>? = null,
+        occupation: String? = null,
+        bio: String? = null,
+        profileImageUrl: String? = null,
+        interests: Set<String>? = null
     ) {
+        nickname?.let { this.nickname = it }
         this.gender = gender
         this.age = age
+        this.country = country
+        this.countryFlag = countryFlag
+        this.languages = languages
+        this.occupation = occupation
         this.bio = bio
-        this.profileImageUrl = profileImageUrl
-        this.interests.clear()
-        this.interests.addAll(interests)
+        profileImageUrl?.let { this.profileImageUrl = it }
+        
+        interests?.let {
+            this.interests.clear()
+            this.interests.addAll(it)
+        }
     }
 
     override fun getAuthorities(): Collection<GrantedAuthority> =
