@@ -1,0 +1,146 @@
+package com.richjun.dearglobe.domain.letter
+
+import com.richjun.dearglobe.domain.letter.dto.*
+import com.richjun.dearglobe.domain.user.User
+import com.richjun.dearglobe.domain.user.UserRepository
+import com.richjun.dearglobe.global.exception.ErrorCode
+import com.richjun.dearglobe.global.exception.ForbiddenException
+import com.richjun.dearglobe.global.exception.NotFoundException
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+@Service
+class LetterService(
+    private val letterRepository: LetterRepository,
+    private val userRepository: UserRepository
+) {
+
+    @Transactional(readOnly = true)
+    fun getLetters(searchRequest: LetterSearchRequest): List<LetterResponse> {
+        val letters = when {
+            searchRequest.gender != null && searchRequest.sortBy == "latest" -> {
+                letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtDesc(searchRequest.country, searchRequest.gender)
+            }
+            searchRequest.gender != null && searchRequest.sortBy == "country" -> {
+                letterRepository.findLettersByCountryAndUserGenderOrderByCountryAsc(searchRequest.country, searchRequest.gender)
+            }
+            searchRequest.gender == null && searchRequest.sortBy == "latest" -> {
+                letterRepository.findLettersByCountryOrderByCreatedAtDesc(searchRequest.country)
+            }
+            else -> {
+                letterRepository.findLettersByCountryOrderByCountryAsc(searchRequest.country)
+            }
+        }
+        
+        return letters.map { it.toLetterResponse() }
+    }
+
+    @Transactional(readOnly = true)
+    fun getLetter(id: Long): LetterDetailResponse {
+        val letter = letterRepository.findById(id)
+            .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
+        
+        if (!letter.isPublic) {
+            throw ForbiddenException("비공개 편지입니다")
+        }
+        
+        return letter.toLetterDetailResponse()
+    }
+
+    @Transactional(readOnly = true)
+    fun getMyLetters(email: String): List<LetterResponse> {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        
+        return letterRepository.findByUserId(user.id).map { it.toLetterResponse() }
+    }
+
+    @Transactional
+    fun createLetter(email: String, request: CreateLetterRequest): LetterResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        
+        val letter = Letter(
+            title = request.title,
+            content = request.content,
+            user = user,
+            country = request.country,
+            countryFlag = request.countryFlag,
+            occupation = request.occupation,
+            hobbies = request.hobbies.toMutableSet(),
+            isPublic = request.isPublic
+        )
+        
+        val savedLetter = letterRepository.save(letter)
+        return savedLetter.toLetterResponse()
+    }
+
+    @Transactional
+    fun updateLetter(email: String, id: Long, request: UpdateLetterRequest): LetterResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        
+        val letter = letterRepository.findById(id)
+            .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
+        
+        if (letter.user.id != user.id) {
+            throw ForbiddenException("해당 편지를 수정할 권한이 없습니다")
+        }
+        
+        letter.title = request.title
+        letter.content = request.content
+        letter.hobbies.clear()
+        letter.hobbies.addAll(request.hobbies)
+        letter.isPublic = request.isPublic
+        
+        return letterRepository.save(letter).toLetterResponse()
+    }
+
+    @Transactional
+    fun deleteLetter(email: String, id: Long) {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        
+        val letter = letterRepository.findById(id)
+            .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
+        
+        if (letter.user.id != user.id) {
+            throw ForbiddenException("해당 편지를 삭제할 권한이 없습니다")
+        }
+        
+        letterRepository.delete(letter)
+    }
+    
+    // Extension functions to convert Letter to DTO
+    private fun Letter.toLetterResponse() = LetterResponse(
+        id = this.id,
+        title = this.title,
+        content = this.content,
+        from = this.user.nickname,
+        country = this.country,
+        flag = this.countryFlag,
+        occupation = this.occupation,
+        hobbies = this.hobbies,
+        exchangeCount = this.exchangeCount,
+        gender = this.user.gender?.name?.lowercase() ?: "unknown",
+        age = this.user.age ?: 0,
+        profileImage = this.user.profileImageUrl,
+        createdAt = this.createdAt
+    )
+    
+    private fun Letter.toLetterDetailResponse() = LetterDetailResponse(
+        id = this.id,
+        title = this.title,
+        content = this.content,
+        from = this.user.nickname,
+        country = this.country,
+        flag = this.countryFlag,
+        occupation = this.occupation,
+        hobbies = this.hobbies,
+        exchangeCount = this.exchangeCount,
+        gender = this.user.gender?.name?.lowercase() ?: "unknown",
+        age = this.user.age ?: 0,
+        profileImage = this.user.profileImageUrl,
+        createdAt = this.createdAt
+    )
+} 
