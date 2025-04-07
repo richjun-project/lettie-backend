@@ -30,6 +30,15 @@ class UserController(
         return ResponseEntity.ok(userService.getProfile(userDetails.username))
     }
 
+
+    @PostMapping("/profile")
+    fun createProfile(
+        @AuthenticationPrincipal userDetails: UserDetails,
+        @Valid @RequestBody request: ProfileCreateRequest
+    ): ResponseEntity<ProfileCreateResponse> {
+        return ResponseEntity.ok(userService.createProfile(userDetails.username, request))
+    }
+
     @PutMapping("/profile")
     fun updateProfile(
         @AuthenticationPrincipal userDetails: UserDetails,

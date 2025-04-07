@@ -46,6 +46,10 @@ class User(
     @Column
     var countryFlag: String? = null,
 
+    @Column
+    var isProfileCreated: Boolean = false,
+
+
     @ElementCollection
     @CollectionTable(
         name = "user_languages",
@@ -111,11 +115,23 @@ class User(
         this.occupation = occupation
         this.bio = bio
         profileImageUrl?.let { this.profileImageUrl = it }
-        
+
         interests?.let {
             this.interests.clear()
             this.interests.addAll(it)
         }
+    }
+
+    fun createProfile(gender: Gender?, age: Int?, bio: String?, profileImageUrl: String?, interests: Set<String>) {
+        this.gender = gender
+        this.age = age
+        this.bio = bio
+        this.profileImageUrl = profileImageUrl
+        this.interests = interests.toMutableSet()
+    }
+
+    fun updateIsProfileCreated(isCreated: Boolean) {
+        this.isProfileCreated = isCreated
     }
 
     override fun getAuthorities(): Collection<GrantedAuthority> =
@@ -132,6 +148,8 @@ class User(
     override fun isCredentialsNonExpired(): Boolean = true
 
     override fun isEnabled(): Boolean = true
+
+
 }
 
 enum class Gender {

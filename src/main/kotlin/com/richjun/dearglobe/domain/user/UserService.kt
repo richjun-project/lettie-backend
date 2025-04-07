@@ -9,6 +9,32 @@ import org.springframework.transaction.annotation.Transactional
 class UserService(
     private val userRepository: UserRepository
 ) {
+
+    @Transactional
+    fun createProfile(email: String, request: ProfileCreateRequest): ProfileCreateResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+
+        user.createProfile(
+            request.gender?.let { Gender.valueOf(it.uppercase()) },
+            request.age,
+            request.bio,
+            request.profileImageUrl,
+            request.interests
+        )
+
+        userRepository.save(user)
+        user.updateIsProfileCreated(true)
+
+        return ProfileCreateResponse(
+            user.gender,
+            user.age,
+            user.bio,
+            user.profileImageUrl,
+            user.interests
+        )
+    }
+
     @Transactional
     fun updateProfile(email: String, request: ProfileUpdateRequest): ProfileResponse {
         val user = userRepository.findByEmail(email)
@@ -24,7 +50,7 @@ class UserService(
             occupation = request.occupation,
             interests = request.interests.toSet()
         )
-        
+
         userRepository.save(user)
 
         // 젬 카운트는 실제 서비스에서는 GemService에서 가져와야 함
@@ -71,19 +97,19 @@ class UserService(
             gemCount = gemCount
         )
     }
-    
+
     @Transactional(readOnly = true)
     fun getAvailableInterests(): InterestResponse {
         // 실제 구현에서는 DB나 설정에서 가져오는 로직 구현
         val interests = listOf("영화", "여행", "음악", "요리", "독서", "스포츠", "게임", "미술", "댄스", "사진")
         return InterestResponse(interests)
     }
-    
+
     @Transactional(readOnly = true)
     fun getNotificationSettings(email: String): NotificationSettingsResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
-            
+
         // 실제 구현에서는 사용자의 알림 설정을 가져오는 로직 구현
         // 여기서는 기본값 반환
         return NotificationSettingsResponse(
@@ -92,12 +118,15 @@ class UserService(
             systemNotification = true
         )
     }
-    
+
     @Transactional
-    fun updateNotificationSettings(email: String, request: NotificationSettingsUpdateRequest): NotificationSettingsResponse {
+    fun updateNotificationSettings(
+        email: String,
+        request: NotificationSettingsUpdateRequest
+    ): NotificationSettingsResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
-            
+
         // 실제 구현에서는 사용자의 알림 설정을 업데이트하는 로직 구현
         // 여기서는 입력 값을 그대로 반환
         return NotificationSettingsResponse(
@@ -106,36 +135,36 @@ class UserService(
             systemNotification = request.systemNotification
         )
     }
-    
+
     @Transactional(readOnly = true)
     fun getLanguageSettings(email: String): LanguageSettingsResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
-            
+
         // 실제 구현에서는 사용자의 언어 설정을 가져오는 로직 구현
         // 여기서는 기본값 반환
         return LanguageSettingsResponse(
             language = "ko"
         )
     }
-    
+
     @Transactional
     fun updateLanguageSettings(email: String, request: LanguageSettingsUpdateRequest): LanguageSettingsResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
-            
+
         // 실제 구현에서는 사용자의 언어 설정을 업데이트하는 로직 구현
         // 여기서는 입력 값을 그대로 반환
         return LanguageSettingsResponse(
             language = request.language
         )
     }
-    
+
     @Transactional
     fun logout(email: String) {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
-            
+
         // 실제 구현에서는 로그아웃 처리 로직 구현
         // 예: refreshToken 무효화, 세션 종료 등
     }

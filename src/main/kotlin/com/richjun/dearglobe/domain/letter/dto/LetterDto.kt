@@ -76,7 +76,7 @@ data class UpdateLetterRequest(
     
     @field:NotEmpty(message = "태그는 최소 1개 이상 입력해주세요")
     @field:Size(max = 10, message = "취미는 최대 10개까지 입력 가능합니다")
-    val hobbies: Set<String>,
+    val tags: Set<String>,
     
     @field:NotNull(message = "공개 여부는 필수입니다")
     val isPublic: Boolean

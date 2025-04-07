@@ -20,6 +20,23 @@ data class ProfileResponse(
     val gemCount: Int
 )
 
+data class ProfileCreateResponse(
+    val gender: Gender?,
+    val age: Int?,
+    val introduce: String?,
+    val profileImageUrl: String?,
+    val interests: Set<String>,
+)
+
+
+data class ProfileCreateRequest(
+    val gender: String?,
+    val age: Int?,
+    val bio: String?,
+    val profileImageUrl: String?,
+    val interests: Set<String>,
+)
+
 data class ProfileUpdateRequest(
     val nickname: String,
     val gender: String?,

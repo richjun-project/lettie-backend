@@ -90,7 +90,7 @@ class LetterService(
         letter.title = request.title
         letter.content = request.content
         letter.tags.clear()
-        letter.tags.addAll(request.hobbies)
+        letter.tags.addAll(request.tags)
         letter.isPublic = request.isPublic
         
         return letterRepository.save(letter).toLetterResponse()

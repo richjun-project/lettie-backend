@@ -51,6 +51,13 @@ data class TokenResponse(
     val refreshToken: String
 )
 
+data class loginResponse(
+    val accessToken: String,
+    val refreshToken: String,
+    val isProfileCreated: Boolean
+)
+
+
 data class RefreshTokenRequest(
     @field:NotBlank(message = "리프레시 토큰은 필수입니다.")
     val refreshToken: String
