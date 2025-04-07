@@ -75,6 +75,16 @@ class User(
     @Column(name = "interest")
     var interests: MutableSet<String> = mutableSetOf(),
 
+
+    @ElementCollection
+    @CollectionTable(
+        name = "user_characters",
+        joinColumns = [JoinColumn(name = "user_id")]
+    )
+    @Column(name = "characters")
+    var characters: MutableSet<String> = mutableSetOf(),
+
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     val createdAt: LocalDateTime = LocalDateTime.now(),
@@ -104,7 +114,8 @@ class User(
         occupation: String? = null,
         bio: String? = null,
         profileImageUrl: String? = null,
-        interests: Set<String>? = null
+        interests: Set<String>? = null,
+        characters: Set<String>? = null
     ) {
         nickname?.let { this.nickname = it }
         this.gender = gender
@@ -120,14 +131,26 @@ class User(
             this.interests.clear()
             this.interests.addAll(it)
         }
+        characters?.let {
+            this.characters.clear()
+            this.characters.addAll(it)
+        }
     }
 
-    fun createProfile(gender: Gender?, age: Int?, bio: String?, profileImageUrl: String?, interests: Set<String>) {
+    fun createProfile(
+        gender: Gender?,
+        age: Int?,
+        bio: String?,
+        profileImageUrl: String?,
+        interests: Set<String>,
+        characters: Set<String>
+    ) {
         this.gender = gender
         this.age = age
         this.bio = bio
         this.profileImageUrl = profileImageUrl
         this.interests = interests.toMutableSet()
+        this.characters = characters.toMutableSet()
     }
 
     fun updateIsProfileCreated(isCreated: Boolean) {

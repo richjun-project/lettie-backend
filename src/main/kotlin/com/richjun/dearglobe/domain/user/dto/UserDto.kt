@@ -16,6 +16,7 @@ data class ProfileResponse(
     val languages: List<String>,
     val occupation: String?,
     val interests: List<String>,
+    val characters: List<String>,
     val profileImageUrl: String?,
     val gemCount: Int
 )
@@ -30,6 +31,7 @@ data class ProfileCreateResponse(
     val introduce: String?,
     val profileImageUrl: String?,
     val interests: Set<String>,
+    val characters: Set<String>,
 )
 
 
@@ -39,6 +41,7 @@ data class ProfileCreateRequest(
     val bio: String?,
     val profileImageUrl: String?,
     val interests: Set<String>,
+    val characters: Set<String>
 )
 
 data class ProfileUpdateRequest(
@@ -49,7 +52,9 @@ data class ProfileUpdateRequest(
     val countryFlag: String?,
     val languages: List<String>,
     val occupation: String?,
-    val interests: List<String>
+    val interests: List<String>,
+    val characters: Set<String>
+
 )
 
 data class InterestResponse(

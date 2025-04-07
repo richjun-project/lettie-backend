@@ -21,18 +21,21 @@ class UserService(
             request.age,
             request.bio,
             request.profileImageUrl,
-            request.interests
+            request.interests,
+            request.characters
         )
 
-        userRepository.save(user)
         user.updateIsProfileCreated(true)
+        userRepository.save(user)
+
 
         return ProfileCreateResponse(
             user.gender,
             user.age,
             user.bio,
             user.profileImageUrl,
-            user.interests
+            user.interests,
+            user.characters
         )
     }
 
@@ -56,7 +59,8 @@ class UserService(
             countryFlag = request.countryFlag,
             languages = request.languages,
             occupation = request.occupation,
-            interests = request.interests.toSet()
+            interests = request.interests.toSet(),
+            characters = request.characters.toSet()
         )
 
         userRepository.save(user)
@@ -76,6 +80,7 @@ class UserService(
             languages = user.languages ?: listOf(),
             occupation = user.occupation,
             interests = user.interests.toList(),
+            characters = user.characters.toList(),
             profileImageUrl = user.profileImageUrl,
             gemCount = gemCount
         )
@@ -101,6 +106,7 @@ class UserService(
             languages = user.languages ?: listOf(),
             occupation = user.occupation,
             interests = user.interests.toList(),
+            characters = user.characters.toList(),
             profileImageUrl = user.profileImageUrl,
             gemCount = gemCount
         )
