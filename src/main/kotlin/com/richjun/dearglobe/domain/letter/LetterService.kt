@@ -67,7 +67,7 @@ class LetterService(
             country = request.country,
             countryFlag = request.countryFlag,
             occupation = request.occupation,
-            hobbies = request.hobbies.toMutableSet(),
+            tags = request.tags.toMutableSet(),
             isPublic = request.isPublic
         )
         
@@ -89,8 +89,8 @@ class LetterService(
         
         letter.title = request.title
         letter.content = request.content
-        letter.hobbies.clear()
-        letter.hobbies.addAll(request.hobbies)
+        letter.tags.clear()
+        letter.tags.addAll(request.hobbies)
         letter.isPublic = request.isPublic
         
         return letterRepository.save(letter).toLetterResponse()
@@ -120,7 +120,7 @@ class LetterService(
         country = this.country,
         flag = this.countryFlag,
         occupation = this.occupation,
-        hobbies = this.hobbies,
+        tags = this.tags,
         exchangeCount = this.exchangeCount,
         gender = this.user.gender?.name?.lowercase() ?: "unknown",
         age = this.user.age ?: 0,
@@ -136,7 +136,7 @@ class LetterService(
         country = this.country,
         flag = this.countryFlag,
         occupation = this.occupation,
-        hobbies = this.hobbies,
+        tags = this.tags,
         exchangeCount = this.exchangeCount,
         gender = this.user.gender?.name?.lowercase() ?: "unknown",
         age = this.user.age ?: 0,

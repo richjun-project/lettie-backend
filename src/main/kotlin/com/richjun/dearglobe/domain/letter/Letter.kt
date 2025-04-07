@@ -39,11 +39,11 @@ class Letter(
 
     @ElementCollection
     @CollectionTable(
-        name = "letter_hobbies",
+        name = "letter_tags",
         joinColumns = [JoinColumn(name = "letter_id")]
     )
-    @Column(name = "hobby")
-    var hobbies: MutableSet<String> = mutableSetOf(),
+    @Column(name = "tag")
+    var tags: MutableSet<String> = mutableSetOf(),
 
     @Column(nullable = false)
     var exchangeCount: Int = 0,
