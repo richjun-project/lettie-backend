@@ -20,6 +20,10 @@ data class ProfileResponse(
     val gemCount: Int
 )
 
+data class ProfileCreateStatusResponse(
+    val isProfileCreated: Boolean
+)
+
 data class ProfileCreateResponse(
     val gender: Gender?,
     val age: Int?,

@@ -2,6 +2,7 @@ package com.richjun.dearglobe.domain.user
 
 import com.richjun.dearglobe.domain.user.dto.*
 import com.richjun.dearglobe.global.exception.UserNotFoundException
+import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -33,6 +34,13 @@ class UserService(
             user.profileImageUrl,
             user.interests
         )
+    }
+
+    fun getProfileCreateStatus(email: String): ProfileCreateStatusResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+
+        return ProfileCreateStatusResponse(user.isProfileCreated)
     }
 
     @Transactional
