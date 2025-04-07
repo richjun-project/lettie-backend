@@ -24,6 +24,9 @@ class AuthService(
         if (userRepository.existsByEmail(request.email)) {
             throw DuplicateEmailException()
         }
+        if(userRepository.existsByCountryCodeAndPhoneNumber(request.countryCode, request.phoneNumber)) {
+            throw DuplicatePhoneNumberException()
+        }
 
         val user = User(
             email = request.email,
