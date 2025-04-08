@@ -41,22 +41,8 @@ class User(
     var age: Int? = null,
 
     @Column
-    var country: String? = null,
-
-    @Column
-    var countryFlag: String? = null,
-
-    @Column
     var isProfileCreated: Boolean = false,
 
-
-    @ElementCollection
-    @CollectionTable(
-        name = "user_languages",
-        joinColumns = [JoinColumn(name = "user_id")]
-    )
-    @Column(name = "language")
-    var languages: List<String>? = null,
 
     @Column
     var occupation: String? = null,
@@ -120,9 +106,6 @@ class User(
         nickname?.let { this.nickname = it }
         this.gender = gender
         this.age = age
-        this.country = country
-        this.countryFlag = countryFlag
-        this.languages = languages
         this.occupation = occupation
         this.bio = bio
         profileImageUrl?.let { this.profileImageUrl = it }
