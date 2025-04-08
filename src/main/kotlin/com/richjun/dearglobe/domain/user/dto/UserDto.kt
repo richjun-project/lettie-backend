@@ -25,7 +25,8 @@ data class ProfileCreateStatusResponse(
 data class ProfileCreateResponse(
     val gender: Gender?,
     val age: Int?,
-    val introduce: String?,
+    val bio: String?,
+    val occupation: String?,
     val profileImageUrl: String?,
     val interests: Set<String>,
     val characters: Set<String>,
@@ -36,6 +37,7 @@ data class ProfileCreateRequest(
     val gender: String?,
     val age: Int?,
     val bio: String?,
+    val occupation: String?,
     val profileImageUrl: String?,
     val interests: Set<String>,
     val characters: Set<String>
@@ -45,9 +47,7 @@ data class ProfileUpdateRequest(
     val nickname: String,
     val gender: String?,
     val age: Int?,
-    val country: String?,
-    val countryFlag: String?,
-    val languages: List<String>,
+    val bio : String?,
     val occupation: String?,
     val interests: List<String>,
     val characters: Set<String>

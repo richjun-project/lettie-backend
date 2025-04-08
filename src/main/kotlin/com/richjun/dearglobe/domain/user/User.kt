@@ -124,6 +124,7 @@ class User(
         gender: Gender?,
         age: Int?,
         bio: String?,
+        occupation: String?,
         profileImageUrl: String?,
         interests: Set<String>,
         characters: Set<String>
@@ -131,6 +132,7 @@ class User(
         this.gender = gender
         this.age = age
         this.bio = bio
+        this.occupation = occupation
         this.profileImageUrl = profileImageUrl
         this.interests = interests.toMutableSet()
         this.characters = characters.toMutableSet()

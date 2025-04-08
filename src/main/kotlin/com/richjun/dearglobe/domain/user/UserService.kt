@@ -20,6 +20,7 @@ class UserService(
             request.gender?.let { Gender.valueOf(it.uppercase()) },
             request.age,
             request.bio,
+            request.occupation,
             request.profileImageUrl,
             request.interests,
             request.characters
@@ -33,6 +34,7 @@ class UserService(
             user.gender,
             user.age,
             user.bio,
+            user.occupation,
             user.profileImageUrl,
             user.interests,
             user.characters
@@ -55,9 +57,7 @@ class UserService(
             nickname = request.nickname,
             gender = request.gender?.let { Gender.valueOf(it.uppercase()) },
             age = request.age,
-            country = request.country,
-            countryFlag = request.countryFlag,
-            languages = request.languages,
+            bio = request.bio,
             occupation = request.occupation,
             interests = request.interests.toSet(),
             characters = request.characters.toSet()
