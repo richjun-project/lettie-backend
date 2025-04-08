@@ -8,24 +8,24 @@ import org.springframework.stereotype.Repository
 @Repository
 interface LetterRepository : JpaRepository<Letter, Long> {
     
-    @Query("SELECT l FROM Letter l WHERE l.isPublic = true AND (:country IS NULL OR l.country = :country) AND l.user.gender = :gender ORDER BY l.createdAt DESC")
+    @Query("SELECT l FROM Letter l WHERE l.isPublic = true AND (:country IS NULL OR l.user.countryCode = :country) AND l.user.gender = :gender ORDER BY l.createdAt DESC")
     fun findLettersByCountryAndUserGenderOrderByCreatedAtDesc(
         @Param("country") country: String?,
         @Param("gender") gender: String
     ): List<Letter>
     
-    @Query("SELECT l FROM Letter l WHERE l.isPublic = true AND (:country IS NULL OR l.country = :country) ORDER BY l.createdAt DESC")
+    @Query("SELECT l FROM Letter l WHERE l.isPublic = true AND (:country IS NULL OR l.user.countryCode = :country) ORDER BY l.createdAt DESC")
     fun findLettersByCountryOrderByCreatedAtDesc(
         @Param("country") country: String?
     ): List<Letter>
     
-    @Query("SELECT l FROM Letter l WHERE l.isPublic = true AND (:country IS NULL OR l.country = :country) AND l.user.gender = :gender ORDER BY l.country ASC")
+    @Query("SELECT l FROM Letter l WHERE l.isPublic = true AND (:country IS NULL OR l.user.countryCode = :country) AND l.user.gender = :gender ORDER BY l.user.countryCode ASC")
     fun findLettersByCountryAndUserGenderOrderByCountryAsc(
         @Param("country") country: String?,
         @Param("gender") gender: String
     ): List<Letter>
     
-    @Query("SELECT l FROM Letter l WHERE l.isPublic = true AND (:country IS NULL OR l.country = :country) ORDER BY l.country ASC")
+    @Query("SELECT l FROM Letter l WHERE l.isPublic = true AND (:country IS NULL OR l.user.countryCode = :country) ORDER BY l.user.countryCode ASC")
     fun findLettersByCountryOrderByCountryAsc(
         @Param("country") country: String?
     ): List<Letter>
