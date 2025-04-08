@@ -28,15 +28,6 @@ class Letter(
     @JoinColumn(name = "conversation_id")
     val conversation: Conversation? = null,
 
-    @Column(nullable = false)
-    var country: String,
-
-    @Column(nullable = false)
-    var countryFlag: String,
-
-    @Column(nullable = false)
-    var occupation: String,
-
     @ElementCollection
     @CollectionTable(
         name = "letter_tags",

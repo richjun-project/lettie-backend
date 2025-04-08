@@ -19,19 +19,28 @@ class LetterService(
     fun getLetters(searchRequest: LetterSearchRequest): List<LetterResponse> {
         val letters = when {
             searchRequest.gender != null && searchRequest.sortBy == "latest" -> {
-                letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtDesc(searchRequest.country, searchRequest.gender)
+                letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtDesc(
+                    searchRequest.country,
+                    searchRequest.gender
+                )
             }
+
             searchRequest.gender != null && searchRequest.sortBy == "country" -> {
-                letterRepository.findLettersByCountryAndUserGenderOrderByCountryAsc(searchRequest.country, searchRequest.gender)
+                letterRepository.findLettersByCountryAndUserGenderOrderByCountryAsc(
+                    searchRequest.country,
+                    searchRequest.gender
+                )
             }
+
             searchRequest.gender == null && searchRequest.sortBy == "latest" -> {
                 letterRepository.findLettersByCountryOrderByCreatedAtDesc(searchRequest.country)
             }
+
             else -> {
                 letterRepository.findLettersByCountryOrderByCountryAsc(searchRequest.country)
             }
         }
-        
+
         return letters.map { it.toLetterResponse() }
     }
 
@@ -39,11 +48,11 @@ class LetterService(
     fun getLetter(id: Long): LetterDetailResponse {
         val letter = letterRepository.findById(id)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
-        
+
         if (!letter.isPublic) {
             throw ForbiddenException("비공개 편지입니다")
         }
-        
+
         return letter.toLetterDetailResponse()
     }
 
@@ -51,7 +60,7 @@ class LetterService(
     fun getMyLetters(email: String): List<LetterResponse> {
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
-        
+
         return letterRepository.findByUserId(user.id).map { it.toLetterResponse() }
     }
 
@@ -59,18 +68,15 @@ class LetterService(
     fun createLetter(email: String, request: CreateLetterRequest): LetterResponse {
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
-        
+
         val letter = Letter(
             title = request.title,
             content = request.content,
             user = user,
-            country = request.country,
-            countryFlag = request.countryFlag,
-            occupation = request.occupation,
             tags = request.tags.toMutableSet(),
             isPublic = request.isPublic
         )
-        
+
         val savedLetter = letterRepository.save(letter)
         return savedLetter.toLetterResponse()
     }
@@ -79,20 +85,20 @@ class LetterService(
     fun updateLetter(email: String, id: Long, request: UpdateLetterRequest): LetterResponse {
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
-        
+
         val letter = letterRepository.findById(id)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
-        
+
         if (letter.user.id != user.id) {
             throw ForbiddenException("해당 편지를 수정할 권한이 없습니다")
         }
-        
+
         letter.title = request.title
         letter.content = request.content
         letter.tags.clear()
         letter.tags.addAll(request.tags)
         letter.isPublic = request.isPublic
-        
+
         return letterRepository.save(letter).toLetterResponse()
     }
 
@@ -100,26 +106,25 @@ class LetterService(
     fun deleteLetter(email: String, id: Long) {
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
-        
+
         val letter = letterRepository.findById(id)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
-        
+
         if (letter.user.id != user.id) {
             throw ForbiddenException("해당 편지를 삭제할 권한이 없습니다")
         }
-        
+
         letterRepository.delete(letter)
     }
-    
+
     // Extension functions to convert Letter to DTO
     private fun Letter.toLetterResponse() = LetterResponse(
         id = this.id,
         title = this.title,
         content = this.content,
         from = this.user.nickname,
-        country = this.country,
-        flag = this.countryFlag,
-        occupation = this.occupation,
+        countryCode = this.user.countryCode,
+        occupation = this.user.occupation?: "unknown",
         tags = this.tags,
         exchangeCount = this.exchangeCount,
         gender = this.user.gender?.name?.lowercase() ?: "unknown",
@@ -127,15 +132,14 @@ class LetterService(
         profileImage = this.user.profileImageUrl,
         createdAt = this.createdAt
     )
-    
+
     private fun Letter.toLetterDetailResponse() = LetterDetailResponse(
         id = this.id,
         title = this.title,
         content = this.content,
         from = this.user.nickname,
-        country = this.country,
-        flag = this.countryFlag,
-        occupation = this.occupation,
+        countryCode = this.user.countryCode,
+        occupation = this.user.occupation ?: "unknown",
         tags = this.tags,
         exchangeCount = this.exchangeCount,
         gender = this.user.gender?.name?.lowercase() ?: "unknown",

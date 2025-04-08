@@ -11,6 +11,7 @@ data class ProfileResponse(
     val nickname: String,
     val gender: String?,
     val age: Int?,
+    val bio: String?,
     val occupation: String?,
     val interests: List<String>,
     val characters: List<String>,
