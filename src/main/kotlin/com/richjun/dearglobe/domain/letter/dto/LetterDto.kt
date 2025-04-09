@@ -72,7 +72,7 @@ data class UpdateLetterRequest(
 )
 
 data class LetterSearchRequest(
-    val country: String? = null,
+    val countryCode: String = "ALL",
     val gender: String? = null,
-    val sortBy: String = "latest" // latest(최신순) 또는 country(국가순)
-) 
+    val sortBy: String = "latest"
+)

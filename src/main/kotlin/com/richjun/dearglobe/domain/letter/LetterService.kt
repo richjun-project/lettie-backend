@@ -6,10 +6,13 @@ import com.richjun.dearglobe.domain.user.UserRepository
 import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
+import lombok.extern.slf4j.Slf4j
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import com.richjun.dearglobe.domain.user.Gender
 
 @Service
+@Slf4j
 class LetterService(
     private val letterRepository: LetterRepository,
     private val userRepository: UserRepository
@@ -17,27 +20,48 @@ class LetterService(
 
     @Transactional(readOnly = true)
     fun getLetters(searchRequest: LetterSearchRequest): List<LetterResponse> {
+        println("searchRequest: $searchRequest")
+        val effectiveCountryCode = searchRequest.countryCode ?: "ALL"
+        
         val letters = when {
             searchRequest.gender != null && searchRequest.sortBy == "latest" -> {
-                letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtDesc(
-                    searchRequest.country,
-                    searchRequest.gender
-                )
+                println("sort by latest and gender")
+                try {
+                    val genderEnum = Gender.valueOf(searchRequest.gender)
+                    letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtDesc(
+                        effectiveCountryCode,
+                        genderEnum
+                    )
+                } catch (e: IllegalArgumentException) {
+                    println("Invalid gender value: ${searchRequest.gender}")
+                    // 유효하지 않은 gender 값이면 gender 없이 조회
+                    letterRepository.findLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
+                }
             }
 
             searchRequest.gender != null && searchRequest.sortBy == "country" -> {
-                letterRepository.findLettersByCountryAndUserGenderOrderByCountryAsc(
-                    searchRequest.country,
-                    searchRequest.gender
-                )
+                println("sort by country")
+                try {
+                    val genderEnum = Gender.valueOf(searchRequest.gender)
+                    letterRepository.findLettersByCountryAndUserGenderOrderByCountryAsc(
+                        effectiveCountryCode,
+                        genderEnum
+                    )
+                } catch (e: IllegalArgumentException) {
+                    println("Invalid gender value: ${searchRequest.gender}")
+                    // 유효하지 않은 gender 값이면 gender 없이 조회
+                    letterRepository.findLettersByCountryOrderByCountryAsc(effectiveCountryCode)
+                }
             }
 
             searchRequest.gender == null && searchRequest.sortBy == "latest" -> {
-                letterRepository.findLettersByCountryOrderByCreatedAtDesc(searchRequest.country)
+                println("sort by latest")
+                letterRepository.findLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
             }
 
             else -> {
-                letterRepository.findLettersByCountryOrderByCountryAsc(searchRequest.country)
+                println("sort by country")
+                letterRepository.findLettersByCountryOrderByCountryAsc(effectiveCountryCode)
             }
         }
 
@@ -124,7 +148,7 @@ class LetterService(
         content = this.content,
         from = this.user.nickname,
         countryCode = this.user.countryCode,
-        occupation = this.user.occupation?: "unknown",
+        occupation = this.user.occupation ?: "unknown",
         tags = this.tags,
         exchangeCount = this.exchangeCount,
         gender = this.user.gender?.name?.lowercase() ?: "unknown",

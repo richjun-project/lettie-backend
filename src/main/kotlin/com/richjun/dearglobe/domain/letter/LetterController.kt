@@ -16,14 +16,14 @@ class LetterController(
 
     @GetMapping
     fun getLetters(
-        @RequestParam(required = false) country: String?,
+        @RequestParam(required = false, defaultValue = "ALL") countryCode: String?,
         @RequestParam(required = false) gender: String?,
         @RequestParam(required = false, defaultValue = "latest") sortBy: String
     ): ResponseEntity<List<LetterResponse>> {
         val searchRequest = LetterSearchRequest(
-            country = country,
+            countryCode = countryCode ?: "ALL",
             gender = gender,
-            sortBy = sortBy
+            sortBy = sortBy ?: "latest"
         )
         return ResponseEntity.ok(letterService.getLetters(searchRequest))
     }
