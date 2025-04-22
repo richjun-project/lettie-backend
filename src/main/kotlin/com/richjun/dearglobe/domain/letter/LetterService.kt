@@ -10,12 +10,16 @@ import lombok.extern.slf4j.Slf4j
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import com.richjun.dearglobe.domain.user.Gender
+import org.springframework.context.ApplicationContext
+import jakarta.persistence.EntityManager
+import com.richjun.dearglobe.domain.conversation.ConversationRepository
 
 @Service
 @Slf4j
 class LetterService(
     private val letterRepository: LetterRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val applicationContext: ApplicationContext
 ) {
 
     @Transactional(readOnly = true)
@@ -188,20 +192,55 @@ class LetterService(
                 throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
             }
             
+            // 대화(Conversation) 찾기 또는 생성
+            val conversationRepository = applicationContext.getBean(ConversationRepository::class.java)
+            var conversation = conversationRepository.findByUserIdAndPartnerId(user.id, originalLetter.user.id)
+            
+            if (conversation == null) {
+                // 새로운 대화 생성
+                conversation = com.richjun.dearglobe.domain.conversation.Conversation(
+                    user = user,
+                    partner = originalLetter.user,
+                    exchangeCount = 1
+                )
+                conversationRepository.save(conversation)
+            } else {
+                // 기존 대화의 교환 횟수 증가
+                conversation.exchangeCount++
+                conversationRepository.save(conversation)
+            }
+            
             // 원본 편지의 교환 횟수 증가
             originalLetter.exchangeCount++
             
-            // 새 편지 생성 (답장)
+            // 새 편지 생성 (답장) - conversation 연결
             val replyLetter = Letter(
                 title = request.title,
                 content = request.content,
                 user = user,
-                // 원본 편지와 동일한 태그 사용
+                conversation = conversation,  // conversation 연결
                 tags = originalLetter.tags,
                 isPublic = true
             )
             
             val savedLetter = letterRepository.save(replyLetter)
+            
+            // 원본 편지에도 conversation 연결 (아직 연결되어 있지 않은 경우)
+            if (originalLetter.conversation == null) {
+                // Letter 클래스의 conversation 필드가 var가 아니라 val이므로, 
+                // 새로운 Letter 객체를 생성하고 저장하는 방식으로 처리해야 합니다.
+                // 그러나 현재 코드 구조에서는 직접 필드 수정이 어려울 수 있습니다.
+                // 이 부분은 데이터베이스 레벨에서 업데이트해야 할 수 있습니다.
+                
+                // 예시: JPA나 하이버네이트의 네이티브 쿼리를 사용하여 업데이트
+                val entityManager = applicationContext.getBean(EntityManager::class.java)
+                entityManager.createNativeQuery(
+                    "UPDATE letters SET conversation_id = :conversationId WHERE id = :letterId"
+                )
+                    .setParameter("conversationId", conversation.id)
+                    .setParameter("letterId", originalLetter.id)
+                    .executeUpdate()
+            }
             
             return ReplyLetterResponse(
                 success = true,
