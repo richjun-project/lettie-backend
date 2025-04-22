@@ -76,3 +76,19 @@ data class LetterSearchRequest(
     val gender: String? = null,
     val sortBy: String = "latest"
 )
+
+data class ReplyLetterRequest(
+    @field:NotBlank(message = "제목은 필수입니다")
+    @field:Size(max = 100, message = "제목은 100자 이내로 작성해주세요")
+    val title: String,
+
+    @field:NotBlank(message = "내용은 필수입니다")
+    @field:Size(max = 5000, message = "내용은 5000자 이내로 작성해주세요")
+    val content: String
+)
+
+data class ReplyLetterResponse(
+    val success: Boolean,
+    val message: String?,
+    val letterId: Long?
+)

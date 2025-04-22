@@ -64,4 +64,18 @@ class LetterController(
         letterService.deleteLetter(userDetails.username, id)
         return ResponseEntity.noContent().build()
     }
+
+    @PostMapping("/{id}/reply")
+    fun replyLetter(
+        @AuthenticationPrincipal userDetails: UserDetails,
+        @PathVariable id: Long,
+        @Valid @RequestBody request: ReplyLetterRequest
+    ): ResponseEntity<ReplyLetterResponse> {
+        val response = letterService.replyLetter(userDetails.username, id, request)
+        return if (response.success) {
+            ResponseEntity.status(HttpStatus.CREATED).body(response)
+        } else {
+            ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+        }
+    }
 } 
