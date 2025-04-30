@@ -71,11 +71,29 @@ class LetterController(
         @PathVariable id: Long,
         @Valid @RequestBody request: ReplyLetterRequest
     ): ResponseEntity<ReplyLetterResponse> {
-        val response = letterService.replyLetter(userDetails.username, id, request)
-        return if (response.success) {
-            ResponseEntity.status(HttpStatus.CREATED).body(response)
-        } else {
-            ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response)
+        println("=== 답장 시작: 편지 ID $id ===")
+        println("사용자: ${userDetails.username}")
+        println("제목: ${request.title}")
+        println("내용: ${request.content}")
+        
+        try {
+            val response = letterService.replyLetter(userDetails.username, id, request)
+            println("=== 답장 성공 ===")
+            println("응답: $response")
+            return ResponseEntity.status(HttpStatus.CREATED).body(response)
+        } catch (e: Exception) {
+            println("=== 답장 실패: 에러 발생 ===")
+            println("에러 메시지: ${e.message}")
+            println("에러 타입: ${e.javaClass.name}")
+            e.printStackTrace() // 스택 트레이스 출력
+            
+            // 클라이언트에게 에러 정보 전달
+            val errorResponse = ReplyLetterResponse(
+                success = false,
+                message = "서버 오류: ${e.message}",
+                letterId = null
+            )
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
         }
     }
 } 

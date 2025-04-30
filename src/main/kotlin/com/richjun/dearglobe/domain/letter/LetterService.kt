@@ -19,7 +19,9 @@ import com.richjun.dearglobe.domain.conversation.ConversationRepository
 class LetterService(
     private val letterRepository: LetterRepository,
     private val userRepository: UserRepository,
-    private val applicationContext: ApplicationContext
+    private val applicationContext: ApplicationContext,
+    private val conversationRepository: ConversationRepository
+
 ) {
 
     @Transactional(readOnly = true)
@@ -77,7 +79,8 @@ class LetterService(
         val letter = letterRepository.findById(id)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
 
-        if (!letter.isPublic) {
+        // 비공개 편지 중 답장이 아닌 경우에만 접근 제한
+        if (!letter.isPublic && !letter.isReply) {
             throw ForbiddenException("비공개 편지입니다")
         }
 
@@ -178,81 +181,112 @@ class LetterService(
     
     @Transactional
     fun replyLetter(email: String, originalLetterId: Long, request: ReplyLetterRequest): ReplyLetterResponse {
-        try {
-            // 사용자 검증
-            val user = userRepository.findByEmail(email)
-                ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
-            
-            // 원본 편지 검증
-            val originalLetter = letterRepository.findById(originalLetterId)
-                .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $originalLetterId", ErrorCode.LETTER_NOT_FOUND) }
-            
-            // 본인 편지에는 답장할 수 없음
-            if (originalLetter.user.id == user.id) {
-                throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
-            }
-            
-            // 대화(Conversation) 찾기 또는 생성
-            val conversationRepository = applicationContext.getBean(ConversationRepository::class.java)
-            var conversation = conversationRepository.findByUserIdAndPartnerId(user.id, originalLetter.user.id)
-            
-            if (conversation == null) {
-                // 새로운 대화 생성
-                conversation = com.richjun.dearglobe.domain.conversation.Conversation(
-                    user = user,
-                    partner = originalLetter.user,
-                    exchangeCount = 1
-                )
-                conversationRepository.save(conversation)
-            } else {
-                // 기존 대화의 교환 횟수 증가
-                conversation.exchangeCount++
-                conversationRepository.save(conversation)
-            }
-            
-            // 원본 편지의 교환 횟수 증가
-            originalLetter.exchangeCount++
-            
-            // 새 편지 생성 (답장) - conversation 연결
-            val replyLetter = Letter(
-                title = request.title,
-                content = request.content,
+        // 사용자 검증
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        
+        // 원본 편지 검증
+        val originalLetter = letterRepository.findById(originalLetterId)
+            .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $originalLetterId", ErrorCode.LETTER_NOT_FOUND) }
+        
+        // 본인 편지에는 답장할 수 없음
+        if (originalLetter.user.id == user.id) {
+            throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
+        }
+        
+        // 대화(Conversation) 찾기 또는 생성
+        var conversation = conversationRepository.findByUserIdAndPartnerId(user.id, originalLetter.user.id)
+        
+        println("=== 대화 관련 정보 ===")
+        println("사용자 ID: ${user.id}")
+        println("원본 편지 작성자 ID: ${originalLetter.user.id}")
+        println("기존 대화 존재 여부: ${conversation != null}")
+
+        if (conversation == null) {
+            // 새로운 대화 생성
+            println("새로운 대화 생성 중...")
+            conversation = com.richjun.dearglobe.domain.conversation.Conversation(
                 user = user,
-                conversation = conversation,  // conversation 연결
-                tags = originalLetter.tags,
-                isPublic = true
+                partner = originalLetter.user,
+                exchangeCount = 1
             )
-            
-            val savedLetter = letterRepository.save(replyLetter)
-            
-            // 원본 편지에도 conversation 연결 (아직 연결되어 있지 않은 경우)
-            if (originalLetter.conversation == null) {
-                // Letter 클래스의 conversation 필드가 var가 아니라 val이므로, 
-                // 새로운 Letter 객체를 생성하고 저장하는 방식으로 처리해야 합니다.
-                // 그러나 현재 코드 구조에서는 직접 필드 수정이 어려울 수 있습니다.
-                // 이 부분은 데이터베이스 레벨에서 업데이트해야 할 수 있습니다.
+            conversation = conversationRepository.save(conversation)
+            println("새로운 대화 생성 완료. 대화 ID: ${conversation.id}")
+        } else {
+            // 기존 대화의 교환 횟수 증가
+            println("기존 대화 업데이트 중. 대화 ID: ${conversation.id}")
+            conversation.exchangeCount++
+            conversation = conversationRepository.save(conversation)
+            println("대화 exchangeCount 업데이트 완료: ${conversation.exchangeCount}")
+        }
+        
+        // 원본 편지의 교환 횟수 증가
+        originalLetter.exchangeCount++
+        
+        // 새 편지 생성 (답장) - conversation 연결
+        val replyLetter = Letter(
+            title = request.title,
+            content = request.content,
+            user = user,
+            conversation = conversation,  // conversation 연결
+            tags = mutableSetOf(),  // 빈 태그 세트 사용
+            isPublic = false,  // 오늘의 편지에 표시되지 않도록 false로 설정
+            isReply = true  // 답장 편지임을 표시
+        )
+        
+        val savedLetter = letterRepository.save(replyLetter)
+        
+        // 원본 편지에도 conversation 연결 (아직 연결되어 있지 않은 경우)
+        if (originalLetter.conversation == null) {
+            try {
+                println("=== 원본 편지에 Conversation 연결 시작 ===")
+                println("원본 편지 ID: ${originalLetter.id}")
+                println("Conversation ID: ${conversation.id}")
                 
-                // 예시: JPA나 하이버네이트의 네이티브 쿼리를 사용하여 업데이트
+                // EntityManager를 통한 직접 업데이트
                 val entityManager = applicationContext.getBean(EntityManager::class.java)
-                entityManager.createNativeQuery(
+                val updateCount = entityManager.createNativeQuery(
                     "UPDATE letters SET conversation_id = :conversationId WHERE id = :letterId"
                 )
                     .setParameter("conversationId", conversation.id)
                     .setParameter("letterId", originalLetter.id)
                     .executeUpdate()
+                    
+                println("업데이트된 레코드 수: $updateCount")
+                
+                // 업데이트 후 변경 사항 확인
+                val updatedLetter = letterRepository.findById(originalLetter.id).orElse(null)
+                println("업데이트 후 원본 편지의 Conversation ID: ${updatedLetter?.conversation?.id ?: "null"}")
+                
+                if (updateCount == 0 || updatedLetter?.conversation == null) {
+                    println("=== 원본 편지 업데이트 실패, 새 방법 시도 중 ===")
+                    
+                    // 다른 방법: 엔티티를 직접 업데이트하는 쿼리 실행
+                    entityManager.flush()
+                    entityManager.clear()
+                    
+                    // 대화가 연결되지 않은 경우를 명시적으로 처리
+                    entityManager.createNativeQuery(
+                        "UPDATE letters SET conversation_id = :conversationId WHERE id = :letterId AND conversation_id IS NULL"
+                    )
+                        .setParameter("conversationId", conversation.id)
+                        .setParameter("letterId", originalLetter.id)
+                        .executeUpdate()
+                }
+                
+                println("=== 원본 편지에 Conversation 연결 완료 ===")
+            } catch (e: Exception) {
+                println("=== 원본 편지에 Conversation 연결 실패 ===")
+                println("에러 메시지: ${e.message}")
+                e.printStackTrace()
+                // 실패해도 계속 진행 (답장 자체는 성공)
             }
-            
-            return ReplyLetterResponse(
-                success = true,
-                message = "답장이 성공적으로 전송되었습니다",
-                letterId = savedLetter.id
-            )
-        } catch (e: Exception) {
-            return ReplyLetterResponse(
-                success = false,
-                message = e.message,
-                letterId = null
-            )
         }
+        
+        return ReplyLetterResponse(
+            success = true,
+            message = "답장이 성공적으로 전송되었습니다",
+            letterId = savedLetter.id
+        )
     }
 } 

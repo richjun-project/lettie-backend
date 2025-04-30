@@ -96,4 +96,12 @@ class ConversationController(
         // 여기서는 간단히 성공 응답만 반환 (실제 구현은 추가 필요)
         return ResponseEntity.ok().build()
     }
+
+    @GetMapping("/direct/{id}")
+    fun getConversationById(
+        @AuthenticationPrincipal userDetails: UserDetails,
+        @PathVariable id: Long
+    ): ResponseEntity<ConversationDetailResponse> {
+        return ResponseEntity.ok(conversationService.getConversationById(userDetails.username, id))
+    }
 } 
