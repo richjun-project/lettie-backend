@@ -25,30 +25,14 @@ class ConversationService(
 
     @Transactional(readOnly = true)
     fun getConversations(email: String): List<ConversationResponse> {
-        println("=== 대화 목록 조회 시작 ===")
-        println("사용자 이메일: $email")
-        println("현재 시스템 시간: ${LocalDateTime.now()}")
 
         val user = userRepository.findByEmail(email)
         if (user == null) {
-            println("사용자를 찾을 수 없음: $email")
+            println("사용자를 찾을 수 없음: $email")햐
             throw NotFoundException("사용자를 찾을 수 없습니다")
         }
-        println("사용자 찾음. ID: ${user.id}")
 
-        // 사용자의 대화 목록 조회
-        println("대화 목록 조회 시작...")
         val conversations = conversationRepository.findByUserIdOrderByUpdatedAtDesc(user.id)
-        println("대화 목록 조회 완료. 조회된 대화 수: ${conversations.size}")
-
-        // 각 대화에 대한 상세 정보 로깅
-        conversations.forEach { c ->
-            println(
-                "대화 ID: ${c.id}, 사용자: ${c.user.id}, 상대방: ${c.partner.id}, " +
-                        "생성일: ${c.createdAt}, 업데이트일: ${c.updatedAt}, " +
-                        "차단여부: ${c.isBlocked}"
-            )
-        }
 
         val responses = conversations.map { conversation ->
             mapConversationToResponse(conversation, user)
@@ -412,7 +396,6 @@ class ConversationService(
             contactExchangeStatus = getContactExchangeStatusForUser(conversation, user.id),
             isBlocked = conversation.isBlocked
         )
-        println("=== mapConversationToResponse 완료 ===")
         return response
     }
 
