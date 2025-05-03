@@ -147,6 +147,10 @@ class User(
 
     override fun getPassword(): String = password
 
+    /**
+     * Spring Security의 UserDetails 인터페이스 구현을 위해 이메일을 반환합니다.
+     * 실제로는 사용자의 이메일을 의미합니다.
+     */
     override fun getUsername(): String = email
 
     override fun isAccountNonExpired(): Boolean = true

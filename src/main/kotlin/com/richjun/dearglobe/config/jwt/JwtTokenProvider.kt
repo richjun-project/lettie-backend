@@ -1,10 +1,10 @@
 package com.richjun.dearglobe.config.jwt
 
+import com.richjun.dearglobe.domain.user.EmailBasedUserDetailsService
 import io.jsonwebtoken.*
 import io.jsonwebtoken.security.Keys
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.Authentication
-import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.stereotype.Component
 import java.util.*
 import javax.crypto.SecretKey
@@ -12,7 +12,7 @@ import javax.crypto.SecretKey
 @Component
 class JwtTokenProvider(
     private val jwtProperties: JwtProperties,
-    private val userDetailsService: UserDetailsService
+    private val userDetailsService: EmailBasedUserDetailsService
 ) {
     // 안전한 키 생성 (SignatureAlgorithm.HS256에 맞는 최소 256비트 키)
     private val secretKey: SecretKey = Keys.secretKeyFor(SignatureAlgorithm.HS256)
@@ -40,7 +40,7 @@ class JwtTokenProvider(
 
     fun getAuthentication(token: String): Authentication {
         val claims: Claims = getClaims(token)
-        val userDetails = userDetailsService.loadUserByUsername(claims.subject)
+        val userDetails = userDetailsService.loadUserByEmail(claims.subject)
         return UsernamePasswordAuthenticationToken(userDetails, "", userDetails.authorities)
     }
 
