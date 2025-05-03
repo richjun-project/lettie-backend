@@ -20,8 +20,9 @@ class CustomUserDetailsService(
      * @throws UsernameNotFoundException 사용자를 찾을 수 없는 경우
      */
     override fun loadUserByEmail(email: String): UserDetails {
-        return userRepository.findByEmail(email)
+        val user = userRepository.findByEmail(email)
             ?: throw UsernameNotFoundException("사용자를 찾을 수 없습니다: $email")
+        return CustomUserDetails(user)
     }
 
     /**

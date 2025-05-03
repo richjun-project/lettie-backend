@@ -1,11 +1,11 @@
 package com.richjun.dearglobe.domain.letter
 
 import com.richjun.dearglobe.domain.letter.dto.*
+import com.richjun.dearglobe.domain.user.CustomUserDetails
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.core.userdetails.UserDetails
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -34,50 +34,52 @@ class LetterController(
     }
 
     @GetMapping("/my")
-    fun getMyLetters(@AuthenticationPrincipal userDetails: UserDetails): ResponseEntity<List<LetterResponse>> {
-        return ResponseEntity.ok(letterService.getMyLetters(userDetails.username))
+    fun getMyLetters(
+        @AuthenticationPrincipal userDetails: CustomUserDetails
+    ): ResponseEntity<List<LetterResponse>> {
+        return ResponseEntity.ok(letterService.getMyLetters(userDetails.getEmail()))
     }
 
     @PostMapping
     fun createLetter(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: CreateLetterRequest
     ): ResponseEntity<LetterResponse> {
-        val createdLetter = letterService.createLetter(userDetails.username, request)
+        val createdLetter = letterService.createLetter(userDetails.getEmail(), request)
         return ResponseEntity.status(HttpStatus.CREATED).body(createdLetter)
     }
 
     @PutMapping("/{id}")
     fun updateLetter(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable id: Long,
         @Valid @RequestBody request: UpdateLetterRequest
     ): ResponseEntity<LetterResponse> {
-        return ResponseEntity.ok(letterService.updateLetter(userDetails.username, id, request))
+        return ResponseEntity.ok(letterService.updateLetter(userDetails.getEmail(), id, request))
     }
 
     @DeleteMapping("/{id}")
     fun deleteLetter(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable id: Long
     ): ResponseEntity<Void> {
-        letterService.deleteLetter(userDetails.username, id)
-        return ResponseEntity.noContent().build()
+        letterService.deleteLetter(userDetails.getEmail(), id)
+        return ResponseEntity.ok().build()
     }
 
     @PostMapping("/{id}/reply")
     fun replyLetter(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable id: Long,
         @Valid @RequestBody request: ReplyLetterRequest
     ): ResponseEntity<ReplyLetterResponse> {
         println("=== 답장 시작: 편지 ID $id ===")
-        println("사용자: ${userDetails.username}")
+        println("사용자: ${userDetails.getEmail()}")
         println("제목: ${request.title}")
         println("내용: ${request.content}")
         
         try {
-            val response = letterService.replyLetter(userDetails.username, id, request)
+            val response = letterService.replyLetter(userDetails.getEmail(), id, request)
             println("=== 답장 성공 ===")
             println("응답: $response")
             return ResponseEntity.status(HttpStatus.CREATED).body(response)

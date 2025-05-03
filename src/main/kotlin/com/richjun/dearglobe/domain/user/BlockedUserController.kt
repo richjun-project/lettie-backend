@@ -2,7 +2,6 @@ package com.richjun.dearglobe.domain.user
 
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.core.userdetails.UserDetails
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -13,17 +12,17 @@ class BlockedUserController(
 
     @GetMapping
     fun getBlockedUsers(
-        @AuthenticationPrincipal userDetails: UserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<List<BlockedUserResponse>> {
-        return ResponseEntity.ok(blockedUserService.getBlockedUsers(userDetails.username))
+        return ResponseEntity.ok(blockedUserService.getBlockedUsers(userDetails.getEmail()))
     }
 
     @DeleteMapping("/{userId}")
     fun unblockUser(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable userId: Long
     ): ResponseEntity<Void> {
-        blockedUserService.unblockUser(userDetails.username, userId)
+        blockedUserService.unblockUser(userDetails.getEmail(), userId)
         return ResponseEntity.ok().build()
     }
 } 

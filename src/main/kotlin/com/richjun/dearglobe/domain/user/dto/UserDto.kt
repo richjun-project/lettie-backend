@@ -86,4 +86,10 @@ data class LanguageSettingsResponse(
 
 data class LanguageSettingsUpdateRequest(
     val language: String
+)
+
+data class ProfileUpdateResponse(
+    val success: Boolean,
+    val message: String,
+    val profile: ProfileResponse
 ) 

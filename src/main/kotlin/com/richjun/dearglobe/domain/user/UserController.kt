@@ -5,7 +5,6 @@ import com.richjun.dearglobe.global.service.S3Service
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.core.userdetails.UserDetails
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
 
@@ -25,33 +24,32 @@ class UserController(
 
     @GetMapping("/profile")
     fun getProfile(
-        @AuthenticationPrincipal userDetails: UserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<ProfileResponse> {
-        return ResponseEntity.ok(userService.getProfile(userDetails.username))
+        return ResponseEntity.ok(userService.getProfile(userDetails.getEmail()))
     }
 
     @GetMapping("/profile/status")
     fun getProfileCreateStatus(
-        @AuthenticationPrincipal userDetails: UserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<ProfileCreateStatusResponse> {
-        return ResponseEntity.ok(userService.getProfileCreateStatus(userDetails.username))
+        return ResponseEntity.ok(userService.getProfileCreateStatus(userDetails.getEmail()))
     }
-
 
     @PostMapping("/profile")
     fun createProfile(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: ProfileCreateRequest
     ): ResponseEntity<ProfileCreateResponse> {
-        return ResponseEntity.ok(userService.createProfile(userDetails.username, request))
+        return ResponseEntity.ok(userService.createProfile(userDetails.getEmail(), request))
     }
 
     @PutMapping("/profile")
     fun updateProfile(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: ProfileUpdateRequest
     ): ResponseEntity<ProfileResponse> {
-        return ResponseEntity.ok(userService.updateProfile(userDetails.username, request))
+        return ResponseEntity.ok(userService.updateProfile(userDetails.getEmail(), request))
     }
 
     @GetMapping("/interests")
@@ -61,39 +59,39 @@ class UserController(
 
     @GetMapping("/notification-settings")
     fun getNotificationSettings(
-        @AuthenticationPrincipal userDetails: UserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<NotificationSettingsResponse> {
-        return ResponseEntity.ok(userService.getNotificationSettings(userDetails.username))
+        return ResponseEntity.ok(userService.getNotificationSettings(userDetails.getEmail()))
     }
 
     @PutMapping("/notification-settings")
     fun updateNotificationSettings(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: NotificationSettingsUpdateRequest
     ): ResponseEntity<NotificationSettingsResponse> {
-        return ResponseEntity.ok(userService.updateNotificationSettings(userDetails.username, request))
+        return ResponseEntity.ok(userService.updateNotificationSettings(userDetails.getEmail(), request))
     }
 
     @GetMapping("/language-settings")
     fun getLanguageSettings(
-        @AuthenticationPrincipal userDetails: UserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<LanguageSettingsResponse> {
-        return ResponseEntity.ok(userService.getLanguageSettings(userDetails.username))
+        return ResponseEntity.ok(userService.getLanguageSettings(userDetails.getEmail()))
     }
 
     @PutMapping("/language-settings")
     fun updateLanguageSettings(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: LanguageSettingsUpdateRequest
     ): ResponseEntity<LanguageSettingsResponse> {
-        return ResponseEntity.ok(userService.updateLanguageSettings(userDetails.username, request))
+        return ResponseEntity.ok(userService.updateLanguageSettings(userDetails.getEmail(), request))
     }
 
     @PostMapping("/logout")
     fun logout(
-        @AuthenticationPrincipal userDetails: UserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<Void> {
-        userService.logout(userDetails.username)
+        userService.logout(userDetails.getEmail())
         return ResponseEntity.ok().build()
     }
 } 

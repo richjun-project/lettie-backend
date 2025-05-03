@@ -2,10 +2,10 @@ package com.richjun.dearglobe.domain.notification
 
 import com.richjun.dearglobe.domain.notification.dto.NotificationListResponse
 import com.richjun.dearglobe.domain.notification.dto.NotificationMarkReadRequest
+import com.richjun.dearglobe.domain.user.CustomUserDetails
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.core.userdetails.UserDetails
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -16,25 +16,25 @@ class NotificationController(
 
     @GetMapping
     fun getNotifications(
-        @AuthenticationPrincipal userDetails: UserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<NotificationListResponse> {
-        return ResponseEntity.ok(notificationService.getNotifications(userDetails.username))
+        return ResponseEntity.ok(notificationService.getNotifications(userDetails.getEmail()))
     }
 
     @PostMapping("/read")
     fun markNotificationsAsRead(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: NotificationMarkReadRequest
     ): ResponseEntity<Void> {
-        notificationService.markNotificationsAsRead(userDetails.username, request)
+        notificationService.markNotificationsAsRead(userDetails.getEmail(), request)
         return ResponseEntity.ok().build()
     }
 
     @PostMapping("/read-all")
     fun markAllNotificationsAsRead(
-        @AuthenticationPrincipal userDetails: UserDetails
+        @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<Void> {
-        notificationService.markAllNotificationsAsRead(userDetails.username)
+        notificationService.markAllNotificationsAsRead(userDetails.getEmail())
         return ResponseEntity.ok().build()
     }
 } 
