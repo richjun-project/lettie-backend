@@ -30,17 +30,20 @@ interface LetterRepository : JpaRepository<Letter, Long> {
     fun findLettersByCountryOrderByCountryAsc(
         @Param("countryCode") countryCode: String
     ): List<Letter>
-    
+
     @Query("SELECT DISTINCT l FROM Letter l JOIN FETCH l.user LEFT JOIN FETCH l.tags WHERE l.user.id = :userId ORDER BY l.createdAt DESC")
     fun findByUserId(@Param("userId") userId: Long): List<Letter>
 
     // 대화 관련 추가 메서드들
     @Query("SELECT l FROM Letter l JOIN FETCH l.user WHERE l.conversation.id = :conversationId ORDER BY l.createdAt ASC")
     fun findByConversationIdOrderByCreatedAtAsc(@Param("conversationId") conversationId: Long): List<Letter>
-    
-    @Query("SELECT l FROM Letter l JOIN FETCH l.user WHERE l.conversation.id = :conversationId ORDER BY l.createdAt DESC")
+
+    @Query("SELECT l FROM Letter l JOIN FETCH l.user WHERE l.conversation.id = :conversationId ORDER BY l.createdAt DESC LIMIT 1")
     fun findFirstByConversationIdOrderByCreatedAtDesc(@Param("conversationId") conversationId: Long): Letter?
-    
+
     @Query("SELECT l FROM Letter l WHERE l.user.id = :userId AND l.conversation.id = :conversationId ORDER BY l.createdAt DESC")
-    fun findFirstByUserIdAndConversationIdOrderByCreatedAtDesc(@Param("userId") userId: Long, @Param("conversationId") conversationId: Long): Letter?
+    fun findFirstByUserIdAndConversationIdOrderByCreatedAtDesc(
+        @Param("userId") userId: Long,
+        @Param("conversationId") conversationId: Long
+    ): Letter?
 } 

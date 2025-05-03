@@ -5,11 +5,7 @@ import com.richjun.dearglobe.domain.letter.LetterRepository
 import com.richjun.dearglobe.domain.notification.Notification
 import com.richjun.dearglobe.domain.notification.NotificationRepository
 import com.richjun.dearglobe.domain.notification.NotificationType
-import com.richjun.dearglobe.domain.user.BlockedUser
-import com.richjun.dearglobe.domain.user.BlockedUserRepository
-import com.richjun.dearglobe.domain.user.ContactInfo
-import com.richjun.dearglobe.domain.user.ContactInfoRepository
-import com.richjun.dearglobe.domain.user.UserRepository
+import com.richjun.dearglobe.domain.user.*
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
 import org.springframework.stereotype.Service
@@ -32,121 +28,33 @@ class ConversationService(
         println("=== 대화 목록 조회 시작 ===")
         println("사용자 이메일: $email")
         println("현재 시스템 시간: ${LocalDateTime.now()}")
-        
+
         val user = userRepository.findByEmail(email)
         if (user == null) {
             println("사용자를 찾을 수 없음: $email")
             throw NotFoundException("사용자를 찾을 수 없습니다")
         }
-        println("사용자 ID: ${user.id}")
-        
-        // 사용자의 대화 목록 직접 조회 (ID로 조회)
-        println("=== 직접 ID로 대화 조회 시도 ===")
-        val conversation4 = conversationRepository.findById(4L).orElse(null)
-        if (conversation4 != null) {
-            println("대화 ID 4 존재: 사용자=${conversation4.user.id}, 상대방=${conversation4.partner.id}, 생성일=${conversation4.createdAt}, 업데이트일=${conversation4.updatedAt}")
-        } else {
-            println("대화 ID 4가 존재하지 않음")
-        }
-        
-        // 추가 방법: 네이티브 SQL 사용 (미래 날짜 문제 해결)
-        println("=== 네이티브 SQL로 대화 직접 조회 ===")
-        try {
-            val entityManager = applicationContext.getBean(jakarta.persistence.EntityManager::class.java)
-            val nativeQuery = entityManager.createNativeQuery(
-                "SELECT * FROM conversations WHERE id = 4", 
-                Conversation::class.java
-            )
-            val result = nativeQuery.resultList
-            println("네이티브 쿼리 결과 수: ${result.size}")
-            
-            if (result.isNotEmpty()) {
-                val conv = result[0] as Conversation
-                println("네이티브 쿼리로 찾은 대화: ID=${conv.id}, 사용자=${conv.user.id}, 상대방=${conv.partner.id}")
-            }
-            
-            // 특정 사용자 ID로 대화 조회
-            val userConvQuery = entityManager.createNativeQuery(
-                "SELECT * FROM conversations WHERE user_id = :userId OR partner_id = :userId", 
-                Conversation::class.java
-            )
-            userConvQuery.setParameter("userId", user.id)
-            val userConvs = userConvQuery.resultList
-            
-            println("사용자 ID ${user.id}의 대화 수 (네이티브): ${userConvs.size}")
-            
-            if (userConvs.isNotEmpty()) {
-                // 네이티브 쿼리로 찾은 대화 반환
-                return userConvs.map { conversation ->
-                    mapConversationToResponse(conversation as Conversation, user)
-                }
-            }
-        } catch (e: Exception) {
-            println("네이티브 쿼리 실행 오류: ${e.message}")
-            e.printStackTrace()
-        }
-        
+        println("사용자 찾음. ID: ${user.id}")
+
         // 사용자의 대화 목록 조회
+        println("대화 목록 조회 시작...")
         val conversations = conversationRepository.findByUserIdOrderByUpdatedAtDesc(user.id)
-        println("조회된 대화 수: ${conversations.size}")
-        
+        println("대화 목록 조회 완료. 조회된 대화 수: ${conversations.size}")
+
+        // 각 대화에 대한 상세 정보 로깅
         conversations.forEach { c ->
-            println("대화 ID: ${c.id}, 사용자: ${c.user.id}, 상대방: ${c.partner.id}, " +
-                    "생성일: ${c.createdAt}, 업데이트일: ${c.updatedAt}, " +
-                    "차단여부: ${c.isBlocked}")
+            println(
+                "대화 ID: ${c.id}, 사용자: ${c.user.id}, 상대방: ${c.partner.id}, " +
+                        "생성일: ${c.createdAt}, 업데이트일: ${c.updatedAt}, " +
+                        "차단여부: ${c.isBlocked}"
+            )
         }
-        
-        // partner가 user 또는 user가 partner인 모든 대화 조회 (추가 확인)
-        if (conversations.isEmpty()) {
-            println("일반 조회로 대화를 찾을 수 없음. 다른 방법으로 시도 중...")
-            
-            // 직접 SQL 쿼리로 대화 조회
-            val entityManager = applicationContext.getBean(jakarta.persistence.EntityManager::class.java)
-            try {
-                val query = entityManager.createQuery(
-                    "SELECT c FROM Conversation c WHERE c.user.id = :userId OR c.partner.id = :userId ORDER BY c.updatedAt DESC",
-                    Conversation::class.java
-                )
-                query.setParameter("userId", user.id)
-                val alternativeConversations = query.resultList
-                println("대체 방법으로 조회된 대화 수: ${alternativeConversations.size}")
-                
-                if (alternativeConversations.isNotEmpty()) {
-                    return alternativeConversations.map { conversation ->
-                        mapConversationToResponse(conversation, user)
-                    }
-                }
-            } catch (e: Exception) {
-                println("대체 쿼리 실행 중 오류 발생: ${e.message}")
-                e.printStackTrace()
-            }
-            
-            // 편지에서 대화 ID 조회
-            println("편지 정보를 통해 대화를 찾는 중...")
-            val letters = letterRepository.findByUserId(user.id)
-            println("사용자의 편지 수: ${letters.size}")
-            
-            val conversationIds = letters
-                .filter { it.conversation != null }
-                .map { it.conversation!!.id }
-                .distinct()
-            
-            println("편지에서 추출한 대화 ID: $conversationIds")
-            
-            if (conversationIds.isNotEmpty()) {
-                val conversationsFromLetters = conversationRepository.findAllById(conversationIds)
-                println("편지에서 찾은 대화 수: ${conversationsFromLetters.size}")
-                
-                return conversationsFromLetters.map { conversation ->
-                    mapConversationToResponse(conversation, user)
-                }
-            }
-        }
-        
-        // 정상적으로 대화가 조회된 경우
-        return conversations.map { conversation ->
+
+        val responses = conversations.map { conversation ->
             mapConversationToResponse(conversation, user)
         }
+
+        return responses
     }
 
     @Transactional(readOnly = true)
@@ -154,19 +62,19 @@ class ConversationService(
         println("=== 대화 상세 조회 시작 ===")
         println("사용자 이메일: $email")
         println("대화 ID: $conversationId")
-        
+
         val user = userRepository.findByEmail(email)
         if (user == null) {
             println("사용자를 찾을 수 없음: $email")
             throw NotFoundException("사용자를 찾을 수 없습니다")
         }
         println("사용자 ID: ${user.id}")
-        
+
         // 대화 조회 시도
         val conversation = conversationRepository.findByIdAndUserId(conversationId, user.id)
         if (conversation == null) {
             println("대화를 찾을 수 없음. 사용자 ID: ${user.id}, 대화 ID: $conversationId")
-            
+
             // 대화가 존재하는지 추가 확인
             val exists = conversationRepository.existsById(conversationId)
             if (exists) {
@@ -177,15 +85,15 @@ class ConversationService(
                 throw NotFoundException("대화를 찾을 수 없습니다 (ID: $conversationId)")
             }
         }
-        
+
         println("대화 찾음. 대화 ID: ${conversation.id}")
         val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
         println("상대방 ID: ${partner.id}, 이름: ${partner.nickname}")
-        
+
         // 편지 목록 조회
         val letters = letterRepository.findByConversationIdOrderByCreatedAtAsc(conversation.id)
         println("대화에 포함된 편지 수: ${letters.size}")
-        
+
         return ConversationDetailResponse(
             id = conversation.id,
             partnerId = partner.id,
@@ -481,11 +389,15 @@ class ConversationService(
         return user?.occupation ?: "Unknown"
     }
 
-    private fun mapConversationToResponse(conversation: Conversation, user: com.richjun.dearglobe.domain.user.User): ConversationResponse {
+    private fun mapConversationToResponse(
+        conversation: Conversation,
+        user: User
+    ): ConversationResponse {
         val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
+
         val lastLetter = letterRepository.findFirstByConversationIdOrderByCreatedAtDesc(conversation.id)
-        
-        return ConversationResponse(
+
+        val response = ConversationResponse(
             id = conversation.id,
             partnerId = partner.id,
             partnerName = partner.nickname,
@@ -500,6 +412,8 @@ class ConversationService(
             contactExchangeStatus = getContactExchangeStatusForUser(conversation, user.id),
             isBlocked = conversation.isBlocked
         )
+        println("=== mapConversationToResponse 완료 ===")
+        return response
     }
 
     @Transactional(readOnly = true)
@@ -508,25 +422,27 @@ class ConversationService(
         println("사용자 이메일: $email")
         println("대화 ID: $conversationId")
         println("현재 시스템 시간: ${LocalDateTime.now()}")
-        
+
         val user = userRepository.findByEmail(email)
         if (user == null) {
             println("사용자를 찾을 수 없음: $email")
             throw NotFoundException("사용자를 찾을 수 없습니다")
         }
         println("사용자 ID: ${user.id}")
-        
+
         // 직접 ID로 조회 (사용자 권한 체크 없이)
         val conversation = conversationRepository.findById(conversationId)
-            .orElseThrow { 
+            .orElseThrow {
                 println("대화를 찾을 수 없음 (ID: $conversationId)")
-                NotFoundException("대화를 찾을 수 없습니다 (ID: $conversationId)") 
+                NotFoundException("대화를 찾을 수 없습니다 (ID: $conversationId)")
             }
-        
+
         println("대화 찾음. 대화 ID: ${conversation.id}")
-        println("대화 정보: 사용자=${conversation.user.id}, 상대방=${conversation.partner.id}, " +
-                "생성일=${conversation.createdAt}, 업데이트일=${conversation.updatedAt}")
-        
+        println(
+            "대화 정보: 사용자=${conversation.user.id}, 상대방=${conversation.partner.id}, " +
+                    "생성일=${conversation.createdAt}, 업데이트일=${conversation.updatedAt}"
+        )
+
         // 네이티브 쿼리로 편지 목록 조회
         println("=== 네이티브 쿼리로 편지 조회 ===")
         val letters = try {
@@ -543,9 +459,9 @@ class ConversationService(
             // 실패 시 기본 방법으로 조회
             letterRepository.findByConversationIdOrderByCreatedAtAsc(conversationId)
         }
-        
+
         println("대화에 포함된 편지 수: ${letters.size}")
-        
+
         val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
         return ConversationDetailResponse(
             id = conversation.id,
