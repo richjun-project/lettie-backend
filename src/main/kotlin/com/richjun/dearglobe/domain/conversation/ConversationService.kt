@@ -28,7 +28,7 @@ class ConversationService(
 
         val user = userRepository.findByEmail(email)
         if (user == null) {
-            println("사용자를 찾을 수 없음: $email")햐
+            println("사용자를 찾을 수 없음: $email")
             throw NotFoundException("사용자를 찾을 수 없습니다")
         }
 
