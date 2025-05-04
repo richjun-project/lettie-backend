@@ -47,31 +47,13 @@ class ConversationService(
         println("사용자 이메일: $email")
         println("대화 ID: $conversationId")
 
-        val user = userRepository.findByEmail(email)
-        if (user == null) {
-            println("사용자를 찾을 수 없음: $email")
-            throw NotFoundException("사용자를 찾을 수 없습니다")
-        }
-        println("사용자 ID: ${user.id}")
+        val user = userRepository.findByEmail(email) ?: throw NotFoundException("사용자를 찾을 수 없습니다")
 
-        // 대화 조회 시도
         val conversation = conversationRepository.findByIdAndUserId(conversationId, user.id)
-        if (conversation == null) {
-            println("대화를 찾을 수 없음. 사용자 ID: ${user.id}, 대화 ID: $conversationId")
-
-            // 대화가 존재하는지 추가 확인
-            val exists = conversationRepository.existsById(conversationId)
-            if (exists) {
-                println("대화는 존재하지만 사용자가 참여자가 아님")
-                throw ForbiddenException("해당 대화에 접근할 권한이 없습니다")
-            } else {
-                println("대화 자체가 존재하지 않음")
-                throw NotFoundException("대화를 찾을 수 없습니다 (ID: $conversationId)")
-            }
-        }
+            ?: throw NotFoundException("대화를 찾을 수 없습니다")
 
         println("대화 찾음. 대화 ID: ${conversation.id}")
-        val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
+        val partner = if (conversation.user.id == user.id) conversation?.partner else conversation?.user
         println("상대방 ID: ${partner.id}, 이름: ${partner.nickname}")
 
         // 편지 목록 조회
