@@ -1,5 +1,6 @@
 package com.richjun.dearglobe.domain.conversation
 
+import com.querydsl.core.annotations.QueryEntity
 import com.richjun.dearglobe.domain.user.User
 import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp
@@ -8,6 +9,7 @@ import java.time.LocalDateTime
 
 @Entity
 @Table(name = "conversations")
+@QueryEntity
 class Conversation(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

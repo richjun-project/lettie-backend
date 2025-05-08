@@ -1,0 +1,167 @@
+package com.richjun.dearglobe.domain.letter
+
+import com.querydsl.core.types.dsl.BooleanExpression
+import com.querydsl.jpa.impl.JPAQueryFactory
+import com.richjun.dearglobe.domain.conversation.QConversation
+import com.richjun.dearglobe.domain.user.Gender
+import com.richjun.dearglobe.domain.user.QUser
+import org.springframework.stereotype.Repository
+import org.slf4j.LoggerFactory
+
+@Repository
+class LetterRepositoryImpl(
+    private val queryFactory: JPAQueryFactory
+) : LetterRepositoryCustom {
+
+    private val logger = LoggerFactory.getLogger(this::class.java)
+    private val letter = QLetter.letter
+    private val user = QUser.user
+    private val conversation = QConversation.conversation
+
+    override fun findLettersByCountryAndUserGenderOrderByCreatedAtDesc(
+        countryCode: String,
+        gender: Gender
+    ): List<Letter> {
+        logger.info("Finding letters by country: $countryCode and gender: $gender")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                letter.user.gender.eq(gender),
+                countryCodeCondition(countryCode)
+            )
+            .orderBy(letter.createdAt.desc())
+            .fetch()
+            .also { logger.info("Found ${it.size} letters") }
+    }
+
+    override fun findLettersByCountryOrderByCreatedAtDesc(countryCode: String): List<Letter> {
+        logger.info("Finding letters by country: $countryCode")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                countryCodeCondition(countryCode)
+            )
+            .orderBy(letter.createdAt.desc())
+            .fetch()
+            .also { logger.info("Found ${it.size} letters") }
+    }
+
+    override fun findLettersByCountryAndUserGenderOrderByCountryAsc(
+        countryCode: String,
+        gender: Gender
+    ): List<Letter> {
+        logger.info("Finding letters by country: $countryCode and gender: $gender ordered by country")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                letter.user.gender.eq(gender),
+                countryCodeCondition(countryCode)
+            )
+            .orderBy(letter.user.countryCode.asc())
+            .fetch()
+            .also { logger.info("Found ${it.size} letters") }
+    }
+
+    override fun findLettersByCountryOrderByCountryAsc(countryCode: String): List<Letter> {
+        logger.info("Finding letters by country: $countryCode ordered by country")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                countryCodeCondition(countryCode)
+            )
+            .orderBy(letter.user.countryCode.asc())
+            .fetch()
+            .also { logger.info("Found ${it.size} letters") }
+    }
+    
+    private fun countryCodeCondition(countryCode: String): BooleanExpression? {
+        return if (countryCode == "ALL") {
+            null // 모든 국가 포함, 조건 없음
+        } else {
+            letter.user.countryCode.eq(countryCode)
+        }
+    }
+
+    override fun findByUserId(userId: Long): List<Letter> {
+        logger.info("Finding letters by userId: $userId")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(letter.user.id.eq(userId))
+            .orderBy(letter.createdAt.desc())
+            .fetch()
+            .also { logger.info("Found ${it.size} letters for user $userId") }
+    }
+
+    override fun findByConversationIdOrderByCreatedAtAsc(conversationId: Long): List<Letter> {
+        return queryFactory
+            .selectFrom(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .innerJoin(letter.conversation)
+            .where(letter.conversation.id.eq(conversationId))
+            .orderBy(letter.createdAt.asc())
+            .fetch()
+    }
+
+    override fun findFirstByConversationIdOrderByCreatedAtDesc(conversationId: Long): Letter? {
+        return queryFactory
+            .selectFrom(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .innerJoin(letter.conversation)
+            .where(letter.conversation.id.eq(conversationId))
+            .orderBy(letter.createdAt.desc())
+            .fetchFirst()
+    }
+
+    override fun findFirstByUserIdAndConversationIdOrderByCreatedAtDesc(userId: Long, conversationId: Long): Letter? {
+        return queryFactory
+            .selectFrom(letter)
+            .innerJoin(letter.user)
+            .innerJoin(letter.conversation)
+            .where(
+                letter.user.id.eq(userId),
+                letter.conversation.id.eq(conversationId)
+            )
+            .orderBy(letter.createdAt.desc())
+            .fetchFirst()
+    }
+} 

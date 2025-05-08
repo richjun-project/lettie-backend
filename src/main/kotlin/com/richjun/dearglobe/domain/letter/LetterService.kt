@@ -26,52 +26,59 @@ class LetterService(
 
     @Transactional(readOnly = true)
     fun getLetters(searchRequest: LetterSearchRequest): List<LetterResponse> {
-        println("searchRequest: $searchRequest")
+        println("=== 편지 조회 시작 ===")
+        println("검색 요청: $searchRequest")
         val effectiveCountryCode = searchRequest.countryCode ?: "ALL"
+        println("유효 국가 코드: $effectiveCountryCode")
         
         val letters = when {
             searchRequest.gender != null && searchRequest.sortBy == "latest" -> {
-                println("sort by latest and gender")
+                println("최신순 + 성별 필터 조회")
                 try {
                     val genderEnum = Gender.valueOf(searchRequest.gender)
+                    println("성별: $genderEnum")
                     letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtDesc(
                         effectiveCountryCode,
                         genderEnum
                     )
                 } catch (e: IllegalArgumentException) {
-                    println("Invalid gender value: ${searchRequest.gender}")
+                    println("유효하지 않은 gender 값: ${searchRequest.gender}")
                     // 유효하지 않은 gender 값이면 gender 없이 조회
                     letterRepository.findLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
                 }
             }
 
             searchRequest.gender != null && searchRequest.sortBy == "country" -> {
-                println("sort by country")
+                println("국가순 + 성별 필터 조회")
                 try {
                     val genderEnum = Gender.valueOf(searchRequest.gender)
+                    println("성별: $genderEnum")
                     letterRepository.findLettersByCountryAndUserGenderOrderByCountryAsc(
                         effectiveCountryCode,
                         genderEnum
                     )
                 } catch (e: IllegalArgumentException) {
-                    println("Invalid gender value: ${searchRequest.gender}")
+                    println("유효하지 않은 gender 값: ${searchRequest.gender}")
                     // 유효하지 않은 gender 값이면 gender 없이 조회
                     letterRepository.findLettersByCountryOrderByCountryAsc(effectiveCountryCode)
                 }
             }
 
             searchRequest.gender == null && searchRequest.sortBy == "latest" -> {
-                println("sort by latest")
+                println("최신순 조회 (성별 필터 없음)")
                 letterRepository.findLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
             }
 
             else -> {
-                println("sort by country")
+                println("국가순 조회 (성별 필터 없음)")
                 letterRepository.findLettersByCountryOrderByCountryAsc(effectiveCountryCode)
             }
         }
-
-        return letters.map { it.toLetterResponse() }
+        
+        println("조회된 편지 수: ${letters.size}")
+        val result = letters.map { it.toLetterResponse() }
+        println("=== 편지 조회 완료 ===")
+        return result
     }
 
     @Transactional(readOnly = true)

@@ -1,5 +1,6 @@
 package com.richjun.dearglobe.domain.letter
 
+import com.querydsl.core.annotations.QueryEntity
 import com.richjun.dearglobe.domain.conversation.Conversation
 import com.richjun.dearglobe.domain.user.User
 import jakarta.persistence.*
@@ -9,6 +10,7 @@ import java.time.LocalDateTime
 
 @Entity
 @Table(name = "letters")
+@QueryEntity
 class Letter(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -4,6 +4,7 @@ plugins {
 	id("org.springframework.boot") version "3.4.4"
 	id("io.spring.dependency-management") version "1.1.7"
 	kotlin("plugin.jpa") version "1.9.25"
+	kotlin("kapt") version "1.9.25"
 }
 
 group = "com.richjun"
@@ -24,6 +25,8 @@ configurations {
 repositories {
 	mavenCentral()
 }
+
+val querydslVersion = "5.0.0"
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -47,11 +50,19 @@ dependencies {
 	testImplementation("org.springframework.security:spring-security-test")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	implementation("com.amazonaws:aws-java-sdk-s3:1.12.571")
+	
+	// QueryDSL 의존성
+	implementation("com.querydsl:querydsl-jpa:${querydslVersion}:jakarta")
+	kapt("com.querydsl:querydsl-apt:${querydslVersion}:jakarta")
 }
 
 kotlin {
 	compilerOptions {
 		freeCompilerArgs.addAll("-Xjsr305=strict")
+	}
+	
+	sourceSets.main {
+		kotlin.srcDir(layout.buildDirectory.dir("generated/source/kapt/main"))
 	}
 }
 
@@ -63,4 +74,19 @@ allOpen {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+// Q 클래스 생성 위치 설정
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
+	kotlinOptions {
+		freeCompilerArgs = listOf("-Xjsr305=strict")
+		jvmTarget = "17"
+	}
+}
+
+// clean 작업 실행 시 생성된 Q 클래스 삭제
+tasks.clean {
+	doLast {
+		file(layout.buildDirectory.dir("generated/source/kapt")).deleteRecursively()
+	}
 }
