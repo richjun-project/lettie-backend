@@ -28,7 +28,7 @@ class Letter(
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "conversation_id")
-    val conversation: Conversation? = null,
+    var conversation: Conversation? = null,
 
     @ElementCollection
     @CollectionTable(

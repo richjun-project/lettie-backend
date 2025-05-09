@@ -12,4 +12,5 @@ interface LetterRepositoryCustom {
     fun findByConversationIdOrderByCreatedAtAsc(conversationId: Long): List<Letter>
     fun findFirstByConversationIdOrderByCreatedAtDesc(conversationId: Long): Letter?
     fun findFirstByUserIdAndConversationIdOrderByCreatedAtDesc(userId: Long, conversationId: Long): Letter?
+    fun countByConversationId(conversationId: Long): Int
 } 

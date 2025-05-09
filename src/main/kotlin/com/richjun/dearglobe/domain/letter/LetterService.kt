@@ -188,12 +188,17 @@ class LetterService(
     
     @Transactional
     fun replyLetter(email: String, originalLetterId: Long, request: ReplyLetterRequest): ReplyLetterResponse {
+        println("=== 답장 처리 시작 ===")
+        println("사용자 이메일: $email")
+        println("원본 편지 ID: $originalLetterId")
+        println("제목: ${request.title}")
+        
         // 사용자 검증
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
         
         // 원본 편지 검증
-        val originalLetter = letterRepository.findById(originalLetterId)
+        var originalLetter = letterRepository.findById(originalLetterId)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $originalLetterId", ErrorCode.LETTER_NOT_FOUND) }
         
         // 본인 편지에는 답장할 수 없음
@@ -212,23 +217,16 @@ class LetterService(
         if (conversation == null) {
             // 새로운 대화 생성
             println("새로운 대화 생성 중...")
-            conversation = com.richjun.dearglobe.domain.conversation.Conversation(
+            val newConversation = com.richjun.dearglobe.domain.conversation.Conversation(
                 user = user,
                 partner = originalLetter.user,
-                exchangeCount = 1
+                exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
             )
-            conversation = conversationRepository.save(conversation)
+            conversation = conversationRepository.save(newConversation)
             println("새로운 대화 생성 완료. 대화 ID: ${conversation.id}")
         } else {
-            // 기존 대화의 교환 횟수 증가
-            println("기존 대화 업데이트 중. 대화 ID: ${conversation.id}")
-            conversation.exchangeCount++
-            conversation = conversationRepository.save(conversation)
-            println("대화 exchangeCount 업데이트 완료: ${conversation.exchangeCount}")
+            println("기존 대화 사용. 대화 ID: ${conversation.id}, 현재 exchangeCount: ${conversation.exchangeCount}")
         }
-        
-        // 원본 편지의 교환 횟수 증가
-        originalLetter.exchangeCount++
         
         // 새 편지 생성 (답장) - conversation 연결
         val replyLetter = Letter(
@@ -242,53 +240,24 @@ class LetterService(
         )
         
         val savedLetter = letterRepository.save(replyLetter)
+        println("답장 편지 저장 완료. 편지 ID: ${savedLetter.id}")
         
         // 원본 편지에도 conversation 연결 (아직 연결되어 있지 않은 경우)
         if (originalLetter.conversation == null) {
-            try {
-                println("=== 원본 편지에 Conversation 연결 시작 ===")
-                println("원본 편지 ID: ${originalLetter.id}")
-                println("Conversation ID: ${conversation.id}")
-                
-                // EntityManager를 통한 직접 업데이트
-                val entityManager = applicationContext.getBean(EntityManager::class.java)
-                val updateCount = entityManager.createNativeQuery(
-                    "UPDATE letters SET conversation_id = :conversationId WHERE id = :letterId"
-                )
-                    .setParameter("conversationId", conversation.id)
-                    .setParameter("letterId", originalLetter.id)
-                    .executeUpdate()
-                    
-                println("업데이트된 레코드 수: $updateCount")
-                
-                // 업데이트 후 변경 사항 확인
-                val updatedLetter = letterRepository.findById(originalLetter.id).orElse(null)
-                println("업데이트 후 원본 편지의 Conversation ID: ${updatedLetter?.conversation?.id ?: "null"}")
-                
-                if (updateCount == 0 || updatedLetter?.conversation == null) {
-                    println("=== 원본 편지 업데이트 실패, 새 방법 시도 중 ===")
-                    
-                    // 다른 방법: 엔티티를 직접 업데이트하는 쿼리 실행
-                    entityManager.flush()
-                    entityManager.clear()
-                    
-                    // 대화가 연결되지 않은 경우를 명시적으로 처리
-                    entityManager.createNativeQuery(
-                        "UPDATE letters SET conversation_id = :conversationId WHERE id = :letterId AND conversation_id IS NULL"
-                    )
-                        .setParameter("conversationId", conversation.id)
-                        .setParameter("letterId", originalLetter.id)
-                        .executeUpdate()
-                }
-                
-                println("=== 원본 편지에 Conversation 연결 완료 ===")
-            } catch (e: Exception) {
-                println("=== 원본 편지에 Conversation 연결 실패 ===")
-                println("에러 메시지: ${e.message}")
-                e.printStackTrace()
-                // 실패해도 계속 진행 (답장 자체는 성공)
-            }
+            println("원본 편지에 conversation 연결 중...")
+            originalLetter.conversation = conversation
+            letterRepository.save(originalLetter)
+            println("원본 편지에 conversation 연결 완료")
         }
+        
+        // 전체 편지 개수를 조회하여 conversation의 exchangeCount 업데이트
+        val letterCount = letterRepository.countByConversationId(conversation.id)
+        println("대화(ID: ${conversation.id})의 전체 편지 개수: $letterCount")
+        
+        // conversation 객체의 속성을 업데이트하고 저장
+        conversation.exchangeCount = letterCount
+        conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
+        println("대화 exchangeCount를 ${letterCount}로 업데이트 완료")
         
         return ReplyLetterResponse(
             success = true,

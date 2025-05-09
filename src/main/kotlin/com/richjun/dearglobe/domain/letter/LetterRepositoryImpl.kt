@@ -164,4 +164,17 @@ class LetterRepositoryImpl(
             .orderBy(letter.createdAt.desc())
             .fetchFirst()
     }
+
+    override fun countByConversationId(conversationId: Long): Int {
+        logger.info("Counting letters for conversationId: {}", conversationId)
+        
+        val count = queryFactory
+            .select(letter.count())
+            .from(letter)
+            .where(letter.conversation.id.eq(conversationId))
+            .fetchOne() ?: 0L
+            
+        logger.info("Found {} letters for conversationId: {}", count, conversationId)
+        return count.toInt()
+    }
 } 
