@@ -255,17 +255,22 @@ class ConversationService(
             return ContactExchangeResponse(
                 contactExchangeStatus = conversation.contactExchangeStatus,
                 partnerEmail = null,
-                partnerMessenger = null
+                partnerMessenger = null,
+                myEmail = null,
+                myMessenger = null
             )
         }
 
         val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
         val partnerContactInfo = contactInfoRepository.findByUserId(partner.id)
+        var myContactInfo = contactInfoRepository.findByUserId(user.id)
 
         return ContactExchangeResponse(
             contactExchangeStatus = conversation.contactExchangeStatus,
             partnerEmail = partnerContactInfo?.email,
-            partnerMessenger = partnerContactInfo?.messenger
+            partnerMessenger = partnerContactInfo?.messenger,
+            myEmail = myContactInfo?.email,
+            myMessenger = myContactInfo?.messenger
         )
     }
 
