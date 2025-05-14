@@ -253,18 +253,6 @@ class ConversationService(
         val conversation = conversationRepository.findByIdAndUserId(conversationId, user.id)
             ?: throw NotFoundException("대화를 찾을 수 없습니다")
 
-        if (conversation.contactExchangeStatus != ContactExchangeStatus.APPROVED) {
-            return ContactExchangeResponse(
-                contactExchangeStatus = conversation.contactExchangeStatus,
-                partnerEmail = null,
-                partnerMessenger = null,
-                partnerMessage = null,
-                myEmail = null,
-                myMessenger = null,
-                myMessage = null
-            )
-        }
-
         val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
         val partnerContactInfo = contactInfoRepository.findByUserId(partner.id)
         var myContactInfo = contactInfoRepository.findByUserId(user.id)
