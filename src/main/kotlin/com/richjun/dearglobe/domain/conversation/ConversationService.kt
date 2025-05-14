@@ -105,12 +105,14 @@ class ConversationService(
             contactInfo = ContactInfo(
                 user = user,
                 email = request.email,
-                messenger = request.messenger
+                messenger = request.messenger,
+                message = request.message
             )
             contactInfoRepository.save(contactInfo)
         } else {
             contactInfo.email = request.email ?: contactInfo.email
             contactInfo.messenger = request.messenger ?: contactInfo.messenger
+            contactInfo.message = request.message ?: contactInfo.message
             contactInfoRepository.save(contactInfo)
         }
 

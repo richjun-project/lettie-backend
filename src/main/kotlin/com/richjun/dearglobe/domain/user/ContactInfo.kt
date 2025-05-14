@@ -22,6 +22,9 @@ class ContactInfo(
     @Column
     var messenger: String? = null,
 
+    @Column
+    var message: String? = null,
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     val createdAt: LocalDateTime = LocalDateTime.now(),

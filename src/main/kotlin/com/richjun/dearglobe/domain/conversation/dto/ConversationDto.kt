@@ -50,7 +50,8 @@ data class ConversationLetterResponse(
 data class ContactExchangeRequest(
     val conversationId: Long,
     val email: String?,
-    val messenger: String?
+    val messenger: String?,
+    val message: String?
 )
 
 // 연락처 교환 응답 DTO
