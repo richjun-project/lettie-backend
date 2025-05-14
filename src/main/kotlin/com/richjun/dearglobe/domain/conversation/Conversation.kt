@@ -27,7 +27,7 @@ class Conversation(
     var exchangeCount: Int = 0,
     
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     var contactExchangeStatus: ContactExchangeStatus = ContactExchangeStatus.NOT_ELIGIBLE,
 
     @Column
@@ -56,5 +56,6 @@ enum class ContactExchangeStatus {
     ELIGIBLE,      // 교환 가능하지만 아직 요청하지 않음
     REQUESTED,     // 요청됨 (user -> partner)
     RECEIVED,      // 요청받음 (partner -> user)
-    APPROVED       // 서로 승인됨
-} 
+    APPROVED,       // 서로 승인됨
+    REJECTED,       // 서로 거절됨
+}

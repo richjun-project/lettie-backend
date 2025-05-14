@@ -190,12 +190,14 @@ class ConversationService(
                     contactInfo = ContactInfo(
                         user = user,
                         email = request.email,
-                        messenger = request.messenger
+                        messenger = request.messenger,
+                        message = request.message
                     )
                     contactInfoRepository.save(contactInfo)
                 } else {
                     contactInfo.email = request.email ?: contactInfo.email
                     contactInfo.messenger = request.messenger ?: contactInfo.messenger
+                    contactInfo.message = request.message ?: contactInfo.message
                     contactInfoRepository.save(contactInfo)
                 }
 
@@ -220,11 +222,11 @@ class ConversationService(
 
             ContactExchangeAction.REJECT -> {
                 // 대화의 연락처 교환 상태 업데이트
-                conversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE
+                conversation.contactExchangeStatus = ContactExchangeStatus.REJECTED
                 if (userIsConversationInitiator) {
-                    conversation.partnerContactShared = false
+                    conversation.partnerContactShared = true
                 } else {
-                    conversation.userContactShared = false
+                    conversation.userContactShared = true
                 }
 
                 // 상대방에게 알림 생성

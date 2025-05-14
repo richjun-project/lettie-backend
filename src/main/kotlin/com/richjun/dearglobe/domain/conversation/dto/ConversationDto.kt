@@ -76,7 +76,8 @@ data class ContactExchangeActionRequest(
     val conversationId: Long,
     val action: ContactExchangeAction,
     val email: String? = null,
-    val messenger: String? = null
+    val messenger: String? = null,
+    val message: String? = null
 )
 
 // 연락처 교환 요청 응답 타입
