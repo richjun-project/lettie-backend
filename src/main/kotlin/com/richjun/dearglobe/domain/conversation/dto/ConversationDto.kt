@@ -59,8 +59,10 @@ data class ContactExchangeResponse(
     val contactExchangeStatus: ContactExchangeStatus,
     val partnerEmail: String?,
     val partnerMessenger: String?,
+    val partnerMessage: String?,
     val myEmail: String?,
-    val myMessenger: String?
+    val myMessenger: String?,
+    val myMessage: String?
 )
 
 // 연락처 교환 상태 응답 DTO

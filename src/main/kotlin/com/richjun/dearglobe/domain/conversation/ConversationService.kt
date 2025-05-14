@@ -258,8 +258,10 @@ class ConversationService(
                 contactExchangeStatus = conversation.contactExchangeStatus,
                 partnerEmail = null,
                 partnerMessenger = null,
+                partnerMessage = null,
                 myEmail = null,
-                myMessenger = null
+                myMessenger = null,
+                myMessage = null
             )
         }
 
@@ -271,8 +273,10 @@ class ConversationService(
             contactExchangeStatus = conversation.contactExchangeStatus,
             partnerEmail = partnerContactInfo?.email,
             partnerMessenger = partnerContactInfo?.messenger,
+            partnerMessage = partnerContactInfo?.message,
             myEmail = myContactInfo?.email,
-            myMessenger = myContactInfo?.messenger
+            myMessenger = myContactInfo?.messenger,
+            myMessage = myContactInfo?.message
         )
     }
 
