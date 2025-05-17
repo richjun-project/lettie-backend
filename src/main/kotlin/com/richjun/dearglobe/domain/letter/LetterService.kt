@@ -76,19 +76,58 @@ class LetterService(
         }
         
         println("조회된 편지 수: ${letters.size}")
-        val result = letters.map { it.toLetterResponse() }
+        
+        // 사용자 이메일이 제공된 경우 이미 열어본 편지인지 확인
+        val result = if (searchRequest.userEmail != null) {
+            val user = userRepository.findByEmail(searchRequest.userEmail)
+            if (user != null) {
+                // 사용자가 참여한 모든 대화 목록을 찾음
+                val userConversations = conversationRepository.findByUserIdOrPartnerId(user.id, user.id)
+                val userConversationIds = userConversations.map { it.id }.toSet()
+                
+                // 각 편지에 대해 사용자가 이미 대화를 시작했는지 여부를 확인
+                letters.map { letter ->
+                    val isAlreadyOpened = letter.conversation?.id in userConversationIds
+                    letter.toLetterResponseWithOpenStatus(isAlreadyOpened)
+                }
+            } else {
+                letters.map { it.toLetterResponse() }
+            }
+        } else {
+            letters.map { it.toLetterResponse() }
+        }
+        
         println("=== 편지 조회 완료 ===")
         return result
     }
 
     @Transactional(readOnly = true)
-    fun getLetter(id: Long): LetterDetailResponse {
+    fun getLetter(id: Long, email: String? = null): LetterDetailResponse {
         val letter = letterRepository.findById(id)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
 
         // 비공개 편지 중 답장이 아닌 경우에만 접근 제한
         if (!letter.isPublic && !letter.isReply) {
             throw ForbiddenException("비공개 편지입니다")
+        }
+        
+        // 사용자가 로그인한 경우, 이미 대화를 시작했는지 확인
+        if (email != null) {
+            val user = userRepository.findByEmail(email)
+            if (user != null) {
+                // 사용자와 편지 작성자 사이에 대화가 존재하는지 확인
+                val existingConversation = conversationRepository.findByUserIdAndPartnerId(user.id, letter.user.id)
+                
+                // 이미 대화가 존재하면 안내 메시지 표시
+                if (existingConversation != null) {
+                    throw ForbiddenException("이미 대화를 시작한 편지입니다")
+                }
+                
+                // 자신의 편지에는 답장할 수 없음
+                if (letter.user.id == user.id) {
+                    throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
+                }
+            }
         }
 
         return letter.toLetterDetailResponse()
@@ -168,7 +207,24 @@ class LetterService(
         gender = this.user.gender?.name?.lowercase() ?: "unknown",
         age = this.user.age ?: 0,
         profileImage = this.user.profileImageUrl,
-        createdAt = this.createdAt
+        createdAt = this.createdAt,
+        isAlreadyOpened = false
+    )
+    
+    private fun Letter.toLetterResponseWithOpenStatus(isAlreadyOpened: Boolean) = LetterResponse(
+        id = this.id,
+        title = this.title,
+        content = this.content,
+        from = this.user.nickname,
+        countryCode = this.user.countryCode,
+        occupation = this.user.occupation ?: "unknown",
+        tags = this.tags,
+        exchangeCount = this.exchangeCount,
+        gender = this.user.gender?.name?.lowercase() ?: "unknown",
+        age = this.user.age ?: 0,
+        profileImage = this.user.profileImageUrl,
+        createdAt = this.createdAt,
+        isAlreadyOpened = isAlreadyOpened
     )
 
     private fun Letter.toLetterDetailResponse() = LetterDetailResponse(

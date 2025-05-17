@@ -19,7 +19,8 @@ data class LetterResponse(
     val gender: String,
     val age: Int,
     val profileImage: String?,
-    val createdAt: LocalDateTime
+    val createdAt: LocalDateTime,
+    val isAlreadyOpened: Boolean = false
 )
 
 data class LetterDetailResponse(
@@ -74,7 +75,8 @@ data class UpdateLetterRequest(
 data class LetterSearchRequest(
     val countryCode: String = "ALL",
     val gender: String? = null,
-    val sortBy: String = "latest"
+    val sortBy: String = "latest",
+    val userEmail: String? = null
 )
 
 data class ReplyLetterRequest(
