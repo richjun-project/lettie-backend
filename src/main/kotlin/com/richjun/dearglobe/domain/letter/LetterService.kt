@@ -77,7 +77,7 @@ class LetterService(
         
         println("조회된 편지 수: ${letters.size}")
         
-        // 사용자 이메일이 제공된 경우 이미 열어본 편지인지 확인
+        // 사용자 이메일이 제공된 경우 사용자 정보 확인
         val result = if (searchRequest.userEmail != null) {
             val user = userRepository.findByEmail(searchRequest.userEmail)
             if (user != null) {
@@ -85,10 +85,20 @@ class LetterService(
                 val userConversations = conversationRepository.findByUserIdOrPartnerId(user.id, user.id)
                 val userConversationIds = userConversations.map { it.id }.toSet()
                 
-                // 각 편지에 대해 사용자가 이미 대화를 시작했는지 여부를 확인
+                // 각 편지에 대해 처리
                 letters.map { letter ->
-                    val isAlreadyOpened = letter.conversation?.id in userConversationIds
-                    letter.toLetterResponseWithOpenStatus(isAlreadyOpened)
+                    // 내가 작성한 편지인지 확인
+                    val isMyLetter = letter.user.id == user.id
+                    
+                    // 내가 작성한 편지는 열어본 편지가 아니므로 false로 설정
+                    // 내가 작성하지 않은 편지만 이미 대화를 시작했는지 확인
+                    val isAlreadyOpened = if (isMyLetter) {
+                        false
+                    } else {
+                        letter.conversation?.id in userConversationIds
+                    }
+                    
+                    letter.toLetterResponseWithStatus(isAlreadyOpened, isMyLetter)
                 }
             } else {
                 letters.map { it.toLetterResponse() }
@@ -208,7 +218,8 @@ class LetterService(
         age = this.user.age ?: 0,
         profileImage = this.user.profileImageUrl,
         createdAt = this.createdAt,
-        isAlreadyOpened = false
+        isAlreadyOpened = false,
+        isMyLetter = false
     )
     
     private fun Letter.toLetterResponseWithOpenStatus(isAlreadyOpened: Boolean) = LetterResponse(
@@ -224,7 +235,25 @@ class LetterService(
         age = this.user.age ?: 0,
         profileImage = this.user.profileImageUrl,
         createdAt = this.createdAt,
-        isAlreadyOpened = isAlreadyOpened
+        isAlreadyOpened = isAlreadyOpened,
+        isMyLetter = false
+    )
+    
+    private fun Letter.toLetterResponseWithStatus(isAlreadyOpened: Boolean, isMyLetter: Boolean) = LetterResponse(
+        id = this.id,
+        title = this.title,
+        content = this.content,
+        from = this.user.nickname,
+        countryCode = this.user.countryCode,
+        occupation = this.user.occupation ?: "unknown",
+        tags = this.tags,
+        exchangeCount = this.exchangeCount,
+        gender = this.user.gender?.name?.lowercase() ?: "unknown",
+        age = this.user.age ?: 0,
+        profileImage = this.user.profileImageUrl,
+        createdAt = this.createdAt,
+        isAlreadyOpened = isAlreadyOpened,
+        isMyLetter = isMyLetter
     )
 
     private fun Letter.toLetterDetailResponse() = LetterDetailResponse(

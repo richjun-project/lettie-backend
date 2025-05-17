@@ -20,7 +20,8 @@ data class LetterResponse(
     val age: Int,
     val profileImage: String?,
     val createdAt: LocalDateTime,
-    val isAlreadyOpened: Boolean = false
+    val isAlreadyOpened: Boolean = false,
+    val isMyLetter: Boolean = false
 )
 
 data class LetterDetailResponse(
