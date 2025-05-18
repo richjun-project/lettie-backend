@@ -1,5 +1,6 @@
 package com.richjun.dearglobe.domain.user
 
+import com.richjun.dearglobe.domain.conversation.dto.BlockReasonType
 import com.richjun.dearglobe.domain.conversation.dto.ReportUserRequest
 import com.richjun.dearglobe.global.exception.NotFoundException
 import org.springframework.stereotype.Service
@@ -24,6 +25,7 @@ class BlockedUserService(
                 userId = blockedUser.blockedUser.id,
                 nickname = blockedUser.blockedUser.nickname,
                 profileImageUrl = blockedUser.blockedUser.profileImageUrl,
+                reasonType = blockedUser.reasonType,
                 reason = blockedUser.reason,
                 blockedAt = blockedUser.createdAt
             )
@@ -65,6 +67,7 @@ data class BlockedUserResponse(
     val userId: Long,
     val nickname: String,
     val profileImageUrl: String?,
+    val reasonType: BlockReasonType?,
     val reason: String?,
     val blockedAt: java.time.LocalDateTime
 ) 

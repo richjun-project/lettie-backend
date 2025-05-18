@@ -1,5 +1,6 @@
 package com.richjun.dearglobe.domain.user
 
+import com.richjun.dearglobe.domain.conversation.dto.BlockReasonType
 import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp
 import java.time.LocalDateTime
@@ -18,6 +19,10 @@ class BlockedUser(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "blocked_user_id")
     val blockedUser: User,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reason_type")
+    var reasonType: BlockReasonType? = null,
 
     @Column
     var reason: String? = null,

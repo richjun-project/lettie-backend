@@ -91,7 +91,8 @@ enum class ContactExchangeAction {
 // 대화 차단 요청 DTO
 data class BlockConversationRequest(
     val conversationId: Long,
-    val reason: String?
+    @field:NotNull(message = "차단 사유는 필수입니다")
+    val blockReason: BlockReasonRequest
 )
 
 // 차단 사유 유형

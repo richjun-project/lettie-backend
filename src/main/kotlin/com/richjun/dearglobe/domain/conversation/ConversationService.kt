@@ -289,7 +289,8 @@ class ConversationService(
         val blockedUser = BlockedUser(
             user = user,
             blockedUser = partner,
-            reason = request.reason
+            reasonType = request.blockReason.reasonType,
+            reason = request.blockReason.detailReason
         )
         blockedUserRepository.save(blockedUser)
         
