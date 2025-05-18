@@ -4,6 +4,9 @@ import com.richjun.dearglobe.domain.conversation.Conversation
 import com.richjun.dearglobe.domain.conversation.ConversationRepository
 import com.richjun.dearglobe.domain.conversation.ContactExchangeStatus
 import com.richjun.dearglobe.domain.letter.dto.*
+import com.richjun.dearglobe.domain.notification.Notification
+import com.richjun.dearglobe.domain.notification.NotificationRepository
+import com.richjun.dearglobe.domain.notification.NotificationType
 import com.richjun.dearglobe.domain.report.ReportService
 import com.richjun.dearglobe.domain.user.*
 import com.richjun.dearglobe.global.exception.ErrorCode
@@ -24,7 +27,8 @@ class LetterService(
     private val conversationRepository: ConversationRepository,
     private val blockedUserService: BlockedUserService,
     private val reportService: ReportService,
-    private val fcmService: FCMService
+    private val fcmService: FCMService,
+    private val notificationRepository: NotificationRepository
 ) {
 
     @Transactional(readOnly = true)
@@ -367,8 +371,51 @@ class LetterService(
         // conversation 객체의 속성을 업데이트하고 저장
         conversation.exchangeCount = letterCount
 
-        if(conversation.exchangeCount>=5){
-            conversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE;
+        // 편지 교환 수가 5개에 도달하면 연락처 교환 가능 상태로 변경하고 알림 생성
+        if(conversation.exchangeCount >= 5 && conversation.contactExchangeStatus == ContactExchangeStatus.NOT_ELIGIBLE) {
+            conversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE
+            
+            // 양쪽 사용자에게 알림 생성
+            val userNotification = Notification(
+                user = conversation.user,
+                title = "연락처 교환 가능",
+                content = "${conversation.partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다.",
+                type = NotificationType.EXCHANGE_ELIGIBLE,
+                referenceId = conversation.id
+            )
+            notificationRepository.save(userNotification)
+            
+            // 상대방 알림 생성
+            val partnerNotification = Notification(
+                user = conversation.partner,
+                title = "연락처 교환 가능",
+                content = "${conversation.user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다.",
+                type = NotificationType.EXCHANGE_ELIGIBLE,
+                referenceId = conversation.id
+            )
+            notificationRepository.save(partnerNotification)
+            
+            // FCM 알림 전송 (사용자)
+            if (conversation.user.fcmToken != null) {
+                val title = "연락처 교환 가능"
+                val body = "${conversation.partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
+                val data = mapOf(
+                    "notificationType" to "EXCHANGE_ELIGIBLE",
+                    "conversationId" to conversation.id.toString()
+                )
+                fcmService.sendPushNotification(conversation.user.fcmToken!!, title, body, data)
+            }
+            
+            // FCM 알림 전송 (상대방)
+            if (conversation.partner.fcmToken != null) {
+                val title = "연락처 교환 가능"
+                val body = "${conversation.user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
+                val data = mapOf(
+                    "notificationType" to "EXCHANGE_ELIGIBLE",
+                    "conversationId" to conversation.id.toString()
+                )
+                fcmService.sendPushNotification(conversation.partner.fcmToken!!, title, body, data)
+            }
         }
 
         conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
@@ -376,6 +423,18 @@ class LetterService(
         
         // 원본 편지 작성자에게 알림 보내기
         val recipient = originalLetter.user
+
+        // 알림 생성
+        val notification = Notification(
+            user = recipient,
+            title = "새 답장이 도착했습니다",
+            content = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다.",
+            type = NotificationType.NEW_LETTER,
+            referenceId = conversation.id
+        )
+        notificationRepository.save(notification)
+
+        // FCM 알림 전송
         if (recipient.fcmToken != null) {
             val title = "새 답장이 도착했습니다"
             val body = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다."

@@ -136,7 +136,7 @@ class ConversationService(
         }
 
         // 대화의 연락처 교환 상태 업데이트
-        if (conversation.user.id == user.id) {
+        if (conversation.contactExchangeStatus != ContactExchangeStatus.APPROVED) {
             conversation.contactExchangeStatus =
                 if (conversation.contactExchangeStatus == ContactExchangeStatus.RECEIVED)
                     ContactExchangeStatus.APPROVED
@@ -549,5 +549,70 @@ class ConversationService(
             contactExchangeStatus = getContactExchangeStatusForUser(conversation, user.id),
             isBlocked = conversation.isBlocked
         )
+    }
+
+    @Transactional
+    fun updateConversation(email: String, conversationId: Long, letterCount: Int) {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다")
+
+        val conversation = conversationRepository.findByIdAndUserId(conversationId, user.id)
+            ?: throw NotFoundException("대화를 찾을 수 없습니다")
+
+        // conversation 객체의 속성을 업데이트하고 저장
+        conversation.exchangeCount = letterCount
+
+        // 편지 교환 수가 5개에 도달하면 연락처 교환 가능 상태로 변경하고 알림 생성
+        if(conversation.exchangeCount >= 5 && conversation.contactExchangeStatus == ContactExchangeStatus.NOT_ELIGIBLE) {
+            conversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE
+            
+            // 양쪽 사용자에게 알림 생성
+            val user = conversation.user
+            val partner = conversation.partner
+            
+            // 사용자 알림 생성
+            val userNotification = Notification(
+                user = user,
+                title = "연락처 교환 가능",
+                content = "${partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다.",
+                type = NotificationType.EXCHANGE_ELIGIBLE,
+                referenceId = conversation.id
+            )
+            notificationRepository.save(userNotification)
+            
+            // 상대방 알림 생성
+            val partnerNotification = Notification(
+                user = partner,
+                title = "연락처 교환 가능",
+                content = "${user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다.",
+                type = NotificationType.EXCHANGE_ELIGIBLE,
+                referenceId = conversation.id
+            )
+            notificationRepository.save(partnerNotification)
+            
+            // FCM 알림 전송 (사용자)
+            if (user.fcmToken != null) {
+                val title = "연락처 교환 가능"
+                val body = "${partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
+                val data = mapOf(
+                    "notificationType" to "EXCHANGE_ELIGIBLE",
+                    "conversationId" to conversation.id.toString()
+                )
+                fcmService.sendPushNotification(user.fcmToken!!, title, body, data)
+            }
+            
+            // FCM 알림 전송 (상대방)
+            if (partner.fcmToken != null) {
+                val title = "연락처 교환 가능"
+                val body = "${user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
+                val data = mapOf(
+                    "notificationType" to "EXCHANGE_ELIGIBLE",
+                    "conversationId" to conversation.id.toString()
+                )
+                fcmService.sendPushNotification(partner.fcmToken!!, title, body, data)
+            }
+        }
+
+        conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
     }
 } 

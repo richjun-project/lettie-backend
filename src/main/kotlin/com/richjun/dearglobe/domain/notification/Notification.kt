@@ -42,5 +42,6 @@ enum class NotificationType {
     CONTACT_EXCHANGE_REQUEST, // 연락처 교환 요청
     CONTACT_EXCHANGE_APPROVED, // 연락처 교환 승인
     CONTACT_EXCHANGE_REJECTED, // 연락처 교환 거절
+    EXCHANGE_ELIGIBLE,        // 연락처 교환 가능
     SYSTEM_NOTICE            // 시스템 공지
 } 
