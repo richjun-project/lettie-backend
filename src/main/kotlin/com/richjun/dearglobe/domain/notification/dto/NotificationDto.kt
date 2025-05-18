@@ -20,4 +20,13 @@ data class NotificationListResponse(
 
 data class NotificationMarkReadRequest(
     val notificationIds: List<Long>
+)
+
+data class NotificationDeleteRequest(
+    val notificationIds: List<Long>
+)
+
+data class NotificationDeleteResponse(
+    val success: Boolean,
+    val message: String
 ) 

@@ -2,6 +2,8 @@ package com.richjun.dearglobe.domain.notification
 
 import com.richjun.dearglobe.domain.notification.dto.NotificationListResponse
 import com.richjun.dearglobe.domain.notification.dto.NotificationMarkReadRequest
+import com.richjun.dearglobe.domain.notification.dto.NotificationDeleteRequest
+import com.richjun.dearglobe.domain.notification.dto.NotificationDeleteResponse
 import com.richjun.dearglobe.domain.user.CustomUserDetails
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -36,5 +38,31 @@ class NotificationController(
     ): ResponseEntity<Void> {
         notificationService.markAllNotificationsAsRead(userDetails.getEmail())
         return ResponseEntity.ok().build()
+    }
+
+    @DeleteMapping("/{notificationId}")
+    fun deleteNotification(
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
+        @PathVariable notificationId: Long
+    ): ResponseEntity<NotificationDeleteResponse> {
+        val response = notificationService.deleteNotification(userDetails.getEmail(), notificationId)
+        return ResponseEntity.ok(response)
+    }
+    
+    @DeleteMapping
+    fun deleteNotifications(
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
+        @Valid @RequestBody request: NotificationDeleteRequest
+    ): ResponseEntity<NotificationDeleteResponse> {
+        val response = notificationService.deleteNotifications(userDetails.getEmail(), request)
+        return ResponseEntity.ok(response)
+    }
+    
+    @DeleteMapping("/all")
+    fun deleteAllNotifications(
+        @AuthenticationPrincipal userDetails: CustomUserDetails
+    ): ResponseEntity<NotificationDeleteResponse> {
+        val response = notificationService.deleteAllNotifications(userDetails.getEmail())
+        return ResponseEntity.ok(response)
     }
 } 
