@@ -76,7 +76,7 @@ data class UpdateLetterRequest(
 data class LetterSearchRequest(
     val countryCode: String = "ALL",
     val gender: String? = null,
-    val sortBy: String = "latest",
+    val sortBy: String = "newest",
     val userEmail: String? = null
 )
 

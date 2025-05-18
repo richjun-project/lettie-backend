@@ -18,13 +18,13 @@ class LetterController(
     fun getLetters(
         @RequestParam(required = false, defaultValue = "ALL") countryCode: String?,
         @RequestParam(required = false) gender: String?,
-        @RequestParam(required = false, defaultValue = "latest") sortBy: String,
+        @RequestParam(required = false, defaultValue = "newest") sortBy: String,
         @AuthenticationPrincipal userDetails: CustomUserDetails?
     ): ResponseEntity<List<LetterResponse>> {
         val searchRequest = LetterSearchRequest(
             countryCode = countryCode ?: "ALL",
             gender = gender,
-            sortBy = sortBy ?: "latest",
+            sortBy = sortBy ?: "newest",
             userEmail = userDetails?.getEmail()
         )
         return ResponseEntity.ok(letterService.getLetters(searchRequest))

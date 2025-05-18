@@ -63,52 +63,6 @@ class LetterRepositoryImpl(
             .fetch()
             .also { logger.info("Found ${it.size} letters") }
     }
-
-    override fun findLettersByCountryAndUserGenderOrderByCountryAsc(
-        countryCode: String,
-        gender: Gender
-    ): List<Letter> {
-        logger.info("Finding letters by country: $countryCode and gender: $gender ordered by country")
-        
-        return queryFactory
-            .selectDistinct(letter)
-            .from(letter)
-            .innerJoin(letter.user)
-            .fetchJoin()
-            .leftJoin(letter.tags)
-            .fetchJoin()
-            .where(
-                letter.isPublic.eq(true),
-                letter.isReply.eq(false),
-                letter.isDeleted.eq(false),
-                letter.user.gender.eq(gender),
-                countryCodeCondition(countryCode)
-            )
-            .orderBy(letter.user.countryCode.asc())
-            .fetch()
-            .also { logger.info("Found ${it.size} letters") }
-    }
-
-    override fun findLettersByCountryOrderByCountryAsc(countryCode: String): List<Letter> {
-        logger.info("Finding letters by country: $countryCode ordered by country")
-        
-        return queryFactory
-            .selectDistinct(letter)
-            .from(letter)
-            .innerJoin(letter.user)
-            .fetchJoin()
-            .leftJoin(letter.tags)
-            .fetchJoin()
-            .where(
-                letter.isPublic.eq(true),
-                letter.isReply.eq(false),
-                letter.isDeleted.eq(false),
-                countryCodeCondition(countryCode)
-            )
-            .orderBy(letter.user.countryCode.asc())
-            .fetch()
-            .also { logger.info("Found ${it.size} letters") }
-    }
     
     private fun countryCodeCondition(countryCode: String): BooleanExpression? {
         return if (countryCode == "ALL") {
@@ -193,5 +147,51 @@ class LetterRepositoryImpl(
             
         logger.info("Found {} letters for conversationId: {}", count, conversationId)
         return count.toInt()
+    }
+
+    override fun findLettersByCountryAndUserGenderOrderByCreatedAtAsc(
+        countryCode: String,
+        gender: Gender
+    ): List<Letter> {
+        logger.info("Finding letters by country: $countryCode and gender: $gender ordered by createAt asc")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
+                letter.user.gender.eq(gender),
+                countryCodeCondition(countryCode)
+            )
+            .orderBy(letter.createdAt.asc())
+            .fetch()
+            .also { logger.info("Found ${it.size} letters") }
+    }
+
+    override fun findLettersByCountryOrderByCreatedAtAsc(countryCode: String): List<Letter> {
+        logger.info("Finding letters by country: $countryCode ordered by createAt asc")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
+                countryCodeCondition(countryCode)
+            )
+            .orderBy(letter.createdAt.asc())
+            .fetch()
+            .also { logger.info("Found ${it.size} letters") }
     }
 } 

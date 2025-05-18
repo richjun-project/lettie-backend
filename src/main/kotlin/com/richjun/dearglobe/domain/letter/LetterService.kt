@@ -33,7 +33,7 @@ class LetterService(
         println("유효 국가 코드: $effectiveCountryCode")
         
         val letters = when {
-            searchRequest.gender != null && searchRequest.sortBy == "latest" -> {
+            searchRequest.gender != null && searchRequest.sortBy == "newest" -> {
                 println("최신순 + 성별 필터 조회")
                 try {
                     val genderEnum = Gender.valueOf(searchRequest.gender)
@@ -49,30 +49,30 @@ class LetterService(
                 }
             }
 
-            searchRequest.gender != null && searchRequest.sortBy == "country" -> {
-                println("국가순 + 성별 필터 조회")
+            searchRequest.gender != null && searchRequest.sortBy == "oldest" -> {
+                println("오래된순 + 성별 필터 조회")
                 try {
                     val genderEnum = Gender.valueOf(searchRequest.gender)
                     println("성별: $genderEnum")
-                    letterRepository.findLettersByCountryAndUserGenderOrderByCountryAsc(
+                    letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtAsc(
                         effectiveCountryCode,
                         genderEnum
                     )
                 } catch (e: IllegalArgumentException) {
                     println("유효하지 않은 gender 값: ${searchRequest.gender}")
                     // 유효하지 않은 gender 값이면 gender 없이 조회
-                    letterRepository.findLettersByCountryOrderByCountryAsc(effectiveCountryCode)
+                    letterRepository.findLettersByCountryOrderByCreatedAtAsc(effectiveCountryCode)
                 }
             }
 
-            searchRequest.gender == null && searchRequest.sortBy == "latest" -> {
+            searchRequest.gender == null && searchRequest.sortBy == "newest" -> {
                 println("최신순 조회 (성별 필터 없음)")
                 letterRepository.findLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
             }
 
             else -> {
-                println("국가순 조회 (성별 필터 없음)")
-                letterRepository.findLettersByCountryOrderByCountryAsc(effectiveCountryCode)
+                println("오래된순 조회 (성별 필터 없음)")
+                letterRepository.findLettersByCountryOrderByCreatedAtAsc(effectiveCountryCode)
             }
         }
         
