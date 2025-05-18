@@ -104,6 +104,12 @@ class ReportService(
             reviewNote = updatedReport.reviewNote
         )
     }
+    
+    @Transactional(readOnly = true)
+    fun getReportedUserIds(userId: Long): List<Long> {
+        return reportRepository.findByReporterIdOrderByCreatedAtDesc(userId)
+            .map { it.reportedUser.id }
+    }
 }
 
 data class ReportResponse(

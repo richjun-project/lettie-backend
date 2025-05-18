@@ -101,6 +101,12 @@ class BlockedUserService(
             createdAt = savedReport.createdAt
         )
     }
+
+    @Transactional(readOnly = true)
+    fun getBlockedUserIds(userId: Long): List<Long> {
+        return blockedUserRepository.findByUserIdOrderByCreatedAtDesc(userId)
+            .map { it.blockedUser.id }
+    }
 }
 
 data class BlockedUserResponse(

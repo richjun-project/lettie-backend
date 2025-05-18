@@ -5,6 +5,7 @@ import com.richjun.dearglobe.domain.letter.LetterRepository
 import com.richjun.dearglobe.domain.notification.Notification
 import com.richjun.dearglobe.domain.notification.NotificationRepository
 import com.richjun.dearglobe.domain.notification.NotificationType
+import com.richjun.dearglobe.domain.report.ReportService
 import com.richjun.dearglobe.domain.user.*
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
@@ -20,25 +21,41 @@ class ConversationService(
     private val contactInfoRepository: ContactInfoRepository,
     private val notificationRepository: NotificationRepository,
     private val blockedUserRepository: BlockedUserRepository,
+    private val blockedUserService: BlockedUserService,
+    private val reportService: ReportService,
     private val applicationContext: org.springframework.context.ApplicationContext
 ) {
 
     @Transactional(readOnly = true)
     fun getConversations(email: String): List<ConversationResponse> {
-
         val user = userRepository.findByEmail(email)
-        if (user == null) {
-            println("사용자를 찾을 수 없음: $email")
-            throw NotFoundException("사용자를 찾을 수 없습니다")
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다")
+
+        // 차단한 사용자 ID 목록 가져오기
+        val blockedUserIds = blockedUserService.getBlockedUserIds(user.id)
+        
+        // 신고한 사용자 ID 목록 가져오기
+        val reportedUserIds = reportService.getReportedUserIds(user.id)
+        
+        // 차단 또는 신고한 사용자 ID 목록 (중복 제거)
+        val excludedUserIds = (blockedUserIds + reportedUserIds).toSet()
+        
+        // 사용자의 모든 대화 가져오기
+        val allConversations = conversationRepository.findByUserIdOrderByUpdatedAtDesc(user.id)
+        
+        // 차단 또는 신고한 사용자와의 대화 필터링
+        val filteredConversations = allConversations.filter { conversation ->
+            val partnerId = if (conversation.user.id == user.id) 
+                conversation.partner.id 
+            else 
+                conversation.user.id
+                
+            !excludedUserIds.contains(partnerId)
         }
 
-        val conversations = conversationRepository.findByUserIdOrderByUpdatedAtDesc(user.id)
-
-        val responses = conversations.map { conversation ->
+        return filteredConversations.map { conversation ->
             mapConversationToResponse(conversation, user)
         }
-
-        return responses
     }
 
     @Transactional(readOnly = true)

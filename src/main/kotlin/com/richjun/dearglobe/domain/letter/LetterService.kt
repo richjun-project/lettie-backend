@@ -1,29 +1,28 @@
 package com.richjun.dearglobe.domain.letter
 
+import com.richjun.dearglobe.domain.conversation.Conversation
+import com.richjun.dearglobe.domain.conversation.ConversationRepository
 import com.richjun.dearglobe.domain.conversation.ContactExchangeStatus
 import com.richjun.dearglobe.domain.letter.dto.*
-import com.richjun.dearglobe.domain.user.User
-import com.richjun.dearglobe.domain.user.UserRepository
+import com.richjun.dearglobe.domain.report.ReportService
+import com.richjun.dearglobe.domain.user.*
 import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
-import lombok.extern.slf4j.Slf4j
+import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 import com.richjun.dearglobe.domain.user.Gender
-import org.springframework.context.ApplicationContext
-import jakarta.persistence.EntityManager
-import com.richjun.dearglobe.domain.conversation.ConversationRepository
-import com.richjun.dearglobe.domain.conversation.Conversation
 
 @Service
-@Slf4j
 class LetterService(
     private val letterRepository: LetterRepository,
     private val userRepository: UserRepository,
     private val applicationContext: ApplicationContext,
-    private val conversationRepository: ConversationRepository
-
+    private val conversationRepository: ConversationRepository,
+    private val blockedUserService: BlockedUserService,
+    private val reportService: ReportService
 ) {
 
     @Transactional(readOnly = true)
@@ -83,12 +82,28 @@ class LetterService(
         val result = if (searchRequest.userEmail != null) {
             val user = userRepository.findByEmail(searchRequest.userEmail)
             if (user != null) {
+                // 차단한 사용자 ID 목록 가져오기
+                val blockedUserIds = blockedUserService.getBlockedUserIds(user.id)
+                
+                // 신고한 사용자 ID 목록 가져오기
+                val reportedUserIds = reportService.getReportedUserIds(user.id)
+                
+                // 차단 또는 신고한 사용자 ID 목록 (중복 제거)
+                val excludedUserIds = (blockedUserIds + reportedUserIds).toSet()
+                println("차단/신고 제외할 사용자 ID 수: ${excludedUserIds.size}")
+                
+                // 차단/신고한 사용자가 작성한 편지는 제외
+                val filteredLetters = letters.filter { letter ->
+                    !excludedUserIds.contains(letter.user.id)
+                }
+                println("필터링 후 편지 수: ${filteredLetters.size}")
+                
                 // 사용자가 참여한 모든 대화 목록을 찾음
                 val userConversations = conversationRepository.findByUserIdOrPartnerId(user.id, user.id)
                 val userConversationIds = userConversations.map { it.id }.toSet()
                 
                 // 각 편지에 대해 처리
-                letters.map { letter ->
+                filteredLetters.map { letter ->
                     // 내가 작성한 편지인지 확인
                     val isMyLetter = letter.user.id == user.id
                     
