@@ -1,5 +1,6 @@
 package com.richjun.dearglobe.domain.letter
 
+import com.richjun.dearglobe.domain.conversation.ContactExchangeStatus
 import com.richjun.dearglobe.domain.letter.dto.*
 import com.richjun.dearglobe.domain.user.User
 import com.richjun.dearglobe.domain.user.UserRepository
@@ -13,6 +14,7 @@ import com.richjun.dearglobe.domain.user.Gender
 import org.springframework.context.ApplicationContext
 import jakarta.persistence.EntityManager
 import com.richjun.dearglobe.domain.conversation.ConversationRepository
+import com.richjun.dearglobe.domain.conversation.Conversation
 
 @Service
 @Slf4j
@@ -292,25 +294,27 @@ class LetterService(
         }
         
         // 대화(Conversation) 찾기 또는 생성
-        var conversation = conversationRepository.findByUserIdAndPartnerId(user.id, originalLetter.user.id)
+        var conversation: Conversation
         
         println("=== 대화 관련 정보 ===")
         println("사용자 ID: ${user.id}")
         println("원본 편지 작성자 ID: ${originalLetter.user.id}")
-        println("기존 대화 존재 여부: ${conversation != null}")
-
-        if (conversation == null) {
+        
+        // 원본 편지가 이미 conversation에 연결되어 있는지 확인
+        if (originalLetter.conversation != null) {
+            // 이미 대화가 존재하면 해당 대화를 사용
+            conversation = originalLetter.conversation!!
+            println("원본 편지가 이미 대화에 연결되어 있습니다. 대화 ID: ${conversation.id}")
+        } else {
             // 새로운 대화 생성
             println("새로운 대화 생성 중...")
-            val newConversation = com.richjun.dearglobe.domain.conversation.Conversation(
+            val newConversation = Conversation(
                 user = user,
                 partner = originalLetter.user,
                 exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
             )
             conversation = conversationRepository.save(newConversation)
             println("새로운 대화 생성 완료. 대화 ID: ${conversation.id}")
-        } else {
-            println("기존 대화 사용. 대화 ID: ${conversation.id}, 현재 exchangeCount: ${conversation.exchangeCount}")
         }
         
         // 새 편지 생성 (답장) - conversation 연결
@@ -341,6 +345,11 @@ class LetterService(
         
         // conversation 객체의 속성을 업데이트하고 저장
         conversation.exchangeCount = letterCount
+
+        if(conversation.exchangeCount>=5){
+            conversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE;
+        }
+
         conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
         println("대화 exchangeCount를 ${letterCount}로 업데이트 완료")
         
