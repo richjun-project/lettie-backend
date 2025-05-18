@@ -9,6 +9,7 @@ import com.richjun.dearglobe.domain.user.*
 import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
+import com.richjun.dearglobe.global.firebase.FCMService
 import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -22,7 +23,8 @@ class LetterService(
     private val applicationContext: ApplicationContext,
     private val conversationRepository: ConversationRepository,
     private val blockedUserService: BlockedUserService,
-    private val reportService: ReportService
+    private val reportService: ReportService,
+    private val fcmService: FCMService
 ) {
 
     @Transactional(readOnly = true)
@@ -371,6 +373,22 @@ class LetterService(
 
         conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
         println("대화 exchangeCount를 ${letterCount}로 업데이트 완료")
+        
+        // 원본 편지 작성자에게 알림 보내기
+        val recipient = originalLetter.user
+        if (recipient.fcmToken != null) {
+            val title = "새 답장이 도착했습니다"
+            val body = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다."
+            val data = mapOf(
+                "letterType" to "reply",
+                "conversationId" to conversation.id.toString(),
+                "senderId" to user.id.toString()
+            )
+            fcmService.sendPushNotification(recipient.fcmToken!!, title, body, data)
+            println("FCM 알림 전송: ${recipient.getEmail()}")
+        } else {
+            println("알림을 보낼 FCM 토큰이 없습니다: ${recipient.getEmail()}")
+        }
         
         return ReplyLetterResponse(
             success = true,

@@ -92,4 +92,13 @@ data class ProfileUpdateResponse(
     val success: Boolean,
     val message: String,
     val profile: ProfileResponse
+)
+
+data class FcmTokenRequest(
+    val fcmToken: String
+)
+
+data class FcmTokenResponse(
+    val success: Boolean,
+    val message: String
 ) 

@@ -178,4 +178,15 @@ class UserService(
         // 실제 구현에서는 로그아웃 처리 로직 구현
         // 예: refreshToken 무효화, 세션 종료 등
     }
+
+    @Transactional
+    fun updateFcmToken(email: String, fcmToken: String) {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+            
+        user.updateFcmToken(fcmToken)
+        userRepository.save(user)
+        
+        logger.info("사용자 FCM 토큰 업데이트 완료: $email")
+    }
 } 

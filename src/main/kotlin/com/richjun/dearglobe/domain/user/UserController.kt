@@ -94,4 +94,19 @@ class UserController(
         userService.logout(userDetails.getEmail())
         return ResponseEntity.ok().build()
     }
+
+    // FCM 토큰 업데이트 API
+    @PostMapping("/fcm-token")
+    fun updateFcmToken(
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
+        @Valid @RequestBody request: FcmTokenRequest
+    ): ResponseEntity<FcmTokenResponse> {
+        userService.updateFcmToken(userDetails.getEmail(), request.fcmToken)
+        return ResponseEntity.ok(
+            FcmTokenResponse(
+                success = true,
+                message = "FCM 토큰이 성공적으로 업데이트되었습니다."
+            )
+        )
+    }
 } 

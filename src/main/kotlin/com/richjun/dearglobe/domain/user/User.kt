@@ -33,6 +33,9 @@ class User(
     @Column
     var refreshToken: String? = null,
 
+    @Column
+    var fcmToken: String? = null,
+
     @Enumerated(EnumType.STRING)
     @Column
     var gender: Gender? = null,
@@ -82,6 +85,10 @@ class User(
 
     fun updateRefreshToken(refreshToken: String?) {
         this.refreshToken = refreshToken
+    }
+
+    fun updateFcmToken(fcmToken: String?) {
+        this.fcmToken = fcmToken
     }
 
     fun updatePassword(newPassword: String) {

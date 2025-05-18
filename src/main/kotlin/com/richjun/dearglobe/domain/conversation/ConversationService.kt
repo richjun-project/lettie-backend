@@ -9,6 +9,7 @@ import com.richjun.dearglobe.domain.report.ReportService
 import com.richjun.dearglobe.domain.user.*
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
+import com.richjun.dearglobe.global.firebase.FCMService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -23,7 +24,8 @@ class ConversationService(
     private val blockedUserRepository: BlockedUserRepository,
     private val blockedUserService: BlockedUserService,
     private val reportService: ReportService,
-    private val applicationContext: org.springframework.context.ApplicationContext
+    private val applicationContext: org.springframework.context.ApplicationContext,
+    private val fcmService: FCMService
 ) {
 
     @Transactional(readOnly = true)
@@ -160,6 +162,18 @@ class ConversationService(
                 referenceId = conversation.id
             )
             notificationRepository.save(notification)
+            
+            // FCM 알림 전송
+            if (partner.fcmToken != null) {
+                val title = "연락처 교환 요청"
+                val body = "${user.nickname}님이 연락처 교환을 요청했습니다."
+                val data = mapOf(
+                    "notificationType" to "CONTACT_EXCHANGE_REQUEST",
+                    "conversationId" to conversation.id.toString()
+                )
+                fcmService.sendPushNotification(partner.fcmToken!!, title, body, data)
+                println("연락처 교환 요청 FCM 알림 전송: ${partner.getEmail()}")
+            }
         } else {
             val notification = Notification(
                 user = partner,
@@ -169,6 +183,18 @@ class ConversationService(
                 referenceId = conversation.id
             )
             notificationRepository.save(notification)
+            
+            // FCM 알림 전송
+            if (partner.fcmToken != null) {
+                val title = "연락처 교환 완료"
+                val body = "${user.nickname}님과 연락처 교환이 완료되었습니다."
+                val data = mapOf(
+                    "notificationType" to "CONTACT_EXCHANGE_APPROVED",
+                    "conversationId" to conversation.id.toString()
+                )
+                fcmService.sendPushNotification(partner.fcmToken!!, title, body, data)
+                println("연락처 교환 완료 FCM 알림 전송: ${partner.getEmail()}")
+            }
         }
 
         return ContactExchangeStatusResponse(
@@ -235,6 +261,18 @@ class ConversationService(
                     referenceId = conversation.id
                 )
                 notificationRepository.save(notification)
+                
+                // FCM 알림 전송
+                if (partner.fcmToken != null) {
+                    val title = "연락처 교환 승인"
+                    val body = "${user.nickname}님이 연락처 교환 요청을 수락했습니다."
+                    val data = mapOf(
+                        "notificationType" to "CONTACT_EXCHANGE_APPROVED",
+                        "conversationId" to conversation.id.toString()
+                    )
+                    fcmService.sendPushNotification(partner.fcmToken!!, title, body, data)
+                    println("연락처 교환 승인 FCM 알림 전송: ${partner.getEmail()}")
+                }
             }
 
             ContactExchangeAction.REJECT -> {
@@ -255,6 +293,18 @@ class ConversationService(
                     referenceId = conversation.id
                 )
                 notificationRepository.save(notification)
+                
+                // FCM 알림 전송
+                if (partner.fcmToken != null) {
+                    val title = "연락처 교환 거절"
+                    val body = "${user.nickname}님이 연락처 교환 요청을 거절했습니다."
+                    val data = mapOf(
+                        "notificationType" to "CONTACT_EXCHANGE_REJECTED",
+                        "conversationId" to conversation.id.toString()
+                    )
+                    fcmService.sendPushNotification(partner.fcmToken!!, title, body, data)
+                    println("연락처 교환 거절 FCM 알림 전송: ${partner.getEmail()}")
+                }
             }
         }
 

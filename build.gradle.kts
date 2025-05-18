@@ -54,6 +54,9 @@ dependencies {
 	// QueryDSL 의존성
 	implementation("com.querydsl:querydsl-jpa:${querydslVersion}:jakarta")
 	kapt("com.querydsl:querydsl-apt:${querydslVersion}:jakarta")
+	
+	// Firebase Cloud Messaging
+	implementation("com.google.firebase:firebase-admin:9.2.0")
 }
 
 kotlin {
