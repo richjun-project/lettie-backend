@@ -2,6 +2,7 @@ package com.richjun.dearglobe.domain.user
 
 import com.richjun.dearglobe.domain.user.dto.*
 import com.richjun.dearglobe.global.exception.UserNotFoundException
+import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional
 class UserService(
     private val userRepository: UserRepository
 ) {
+    private val logger = LoggerFactory.getLogger(UserService::class.java)
 
     @Transactional
     fun createProfile(email: String, request: ProfileCreateRequest): ProfileCreateResponse {
