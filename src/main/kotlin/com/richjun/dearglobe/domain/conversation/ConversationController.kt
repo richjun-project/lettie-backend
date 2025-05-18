@@ -54,12 +54,17 @@ class ConversationController(
         return ResponseEntity.ok(conversationService.getContactExchangeInfo(userDetails.getEmail(), conversationId))
     }
 
-    @PostMapping("/block")
+    @PostMapping("/{conversationId}/block")
     fun blockUser(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-        @Valid @RequestBody request: BlockConversationRequest
+        @PathVariable conversationId: Long,
+        @Valid @RequestBody request: BlockReasonRequest
     ): ResponseEntity<BlockResponse> {
-        return ResponseEntity.ok(conversationService.blockUser(userDetails.getEmail(), request))
+        // 차단 사유 생성 (사유 유형 + 상세 사유)
+        val reasonText = "${request.reasonType.name}: ${request.detailReason}"
+        val blockRequest = BlockConversationRequest(conversationId, reasonText)
+        
+        return ResponseEntity.ok(conversationService.blockUser(userDetails.getEmail(), blockRequest))
     }
 
     @DeleteMapping("/{conversationId}/block")
@@ -78,13 +83,36 @@ class ConversationController(
         return ResponseEntity.ok(conversationService.deleteConversation(userDetails.getEmail(), conversationId))
     }
 
-    @PostMapping("/report")
-    fun reportUser(
+    @PostMapping("/{conversationId}/report")
+    fun reportConversation(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
-        @Valid @RequestBody request: ReportUserRequest
-    ): ResponseEntity<Void> {
-        // 여기서는 간단히 성공 응답만 반환 (실제 구현은 추가 필요)
-        return ResponseEntity.ok().build()
+        @PathVariable conversationId: Long,
+        @Valid @RequestBody request: ReportReasonRequest
+    ): ResponseEntity<BlockResponse> {
+        // 대화 상세 정보를 통해 파트너 ID 가져오기
+        val conversation = conversationService.getConversationDetail(userDetails.getEmail(), conversationId)
+        
+        // 신고 사유 생성 (사유 유형 + 상세 사유)
+        val reasonText = "${request.reasonType.name}: ${request.detailReason}"
+        
+        // 신고 요청 생성
+        val reportRequest = ReportUserRequest(conversation.partnerId, reasonText)
+
+        print("신고 요청: $reportRequest")
+        print("신고 사유: $reasonText")
+        print("신고 사유 유형: ${request.reasonType.name}")
+        
+        // 신고 처리
+        blockedUserService.reportUser(userDetails.getEmail(), reportRequest)
+        
+        // 응답 반환
+        return ResponseEntity.ok(
+            BlockResponse(
+                conversationId = conversationId,
+                isBlocked = false,
+                message = "신고가 성공적으로 접수되었습니다"
+            )
+        )
     }
 
     @GetMapping("/direct/{id}")

@@ -1,5 +1,6 @@
 package com.richjun.dearglobe.domain.user
 
+import com.richjun.dearglobe.domain.conversation.dto.ReportUserRequest
 import com.richjun.dearglobe.global.exception.NotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -40,6 +41,22 @@ class BlockedUserService(
     @Transactional(readOnly = true)
     fun isUserBlocked(userId: Long, blockedUserId: Long): Boolean {
         return blockedUserRepository.findByUserIdAndBlockedUserId(userId, blockedUserId) != null
+    }
+    
+    @Transactional
+    fun reportUser(email: String, request: ReportUserRequest) {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다")
+            
+        val reportedUser = userRepository.findById(request.userId)
+            .orElseThrow { NotFoundException("신고할 사용자를 찾을 수 없습니다") }
+            
+        // 여기에 실제 신고 처리 로직 추가
+        // 예: 신고 내역 저장, 관리자에게 알림 등
+        println("신고 접수: 사용자 ${user.id}가 사용자 ${reportedUser.id}를 신고했습니다")
+        println("신고 사유: ${request.reason}")
+        
+        // 향후 신고 테이블 추가 시 확장 가능
     }
 }
 
