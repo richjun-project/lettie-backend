@@ -28,7 +28,8 @@ class LetterService(
     private val blockedUserService: BlockedUserService,
     private val reportService: ReportService,
     private val fcmService: FCMService,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    private val letterOpenRecordRepository: LetterOpenRecordRepository
 ) {
 
     @Transactional(readOnly = true)
@@ -118,7 +119,9 @@ class LetterService(
                     val isAlreadyOpened = if (isMyLetter) {
                         false
                     } else {
-                        letter.conversation?.id in userConversationIds
+                        // 대화 시작 여부뿐만 아니라 실제 열람 기록도 확인
+                        (letter.conversation?.id in userConversationIds) || 
+                        letterOpenRecordRepository.existsByUserIdAndLetterId(user.id, letter.id)
                     }
                     
                     letter.toLetterResponseWithStatus(isAlreadyOpened, isMyLetter)
@@ -454,5 +457,54 @@ class LetterService(
             message = "답장이 성공적으로 전송되었습니다",
             letterId = savedLetter.id
         )
+    }
+
+    @Transactional
+    fun markLetterAsOpened(email: String, letterId: Long): LetterOpenResponse {
+        try {
+            println("=== 편지 열람 기록 시작 ===")
+            println("사용자 이메일: $email")
+            println("편지 ID: $letterId")
+            
+            val user = userRepository.findByEmail(email)
+                ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+                
+            val letter = letterRepository.findById(letterId)
+                .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $letterId", ErrorCode.LETTER_NOT_FOUND) }
+                
+            // 이미 열람 기록이 있는지 확인
+            val existingRecord = letterOpenRecordRepository.findByUserIdAndLetterId(user.id, letterId)
+            
+            if (existingRecord != null) {
+                println("이미 열람한 편지입니다.")
+                return LetterOpenResponse(
+                    letterId = letterId,
+                    success = true,
+                    message = "이미 열람한 편지입니다."
+                )
+            }
+            
+            // 새 열람 기록 생성
+            val openRecord = LetterOpenRecord(
+                user = user,
+                letter = letter
+            )
+            
+            letterOpenRecordRepository.save(openRecord)
+            println("편지 열람 기록 생성 완료. 사용자 ID: ${user.id}, 편지 ID: $letterId")
+            
+            return LetterOpenResponse(
+                letterId = letterId,
+                success = true,
+                message = "편지 열람 기록이 저장되었습니다."
+            )
+        } catch (e: Exception) {
+            println("편지 열람 기록 중 오류 발생: ${e.message}")
+            return LetterOpenResponse(
+                letterId = letterId,
+                success = false,
+                message = "편지 열람 기록에 실패했습니다: ${e.message}"
+            )
+        }
     }
 } 

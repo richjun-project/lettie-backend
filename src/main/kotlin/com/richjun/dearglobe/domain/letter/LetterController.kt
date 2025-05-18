@@ -103,4 +103,13 @@ class LetterController(
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
         }
     }
+
+    @PostMapping("/open")
+    fun markLetterAsOpened(
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
+        @Valid @RequestBody request: LetterOpenRequest
+    ): ResponseEntity<LetterOpenResponse> {
+        val response = letterService.markLetterAsOpened(userDetails.getEmail(), request.letterId)
+        return ResponseEntity.ok(response)
+    }
 } 
