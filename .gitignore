@@ -38,3 +38,8 @@ out/
 
 ### Environment Variables ###
 .env
+
+### Firebase ###
+**/firebase/
+**/src/main/resources/firebase/
+**/src/main/resources/firebase/*.json
