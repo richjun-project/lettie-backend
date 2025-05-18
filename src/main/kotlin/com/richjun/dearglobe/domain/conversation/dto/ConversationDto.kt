@@ -144,5 +144,9 @@ data class BlockResponse(
 // 대화 신고 요청 DTO
 data class ReportUserRequest(
     val userId: Long,
-    val reason: String
+    @field:NotNull(message = "신고 사유 유형은 필수입니다")
+    val reasonType: ReportReasonType,
+    
+    @field:NotBlank(message = "상세 사유는 필수입니다")
+    val detailReason: String
 ) 

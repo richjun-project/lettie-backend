@@ -17,9 +17,14 @@ enum class ErrorCode(
 
     // 편지 관련 에러
     LETTER_NOT_FOUND("LETTER_001", "편지를 찾을 수 없습니다."),
+    
+    // 신고 관련 에러
+    REPORT_NOT_FOUND("REPORT_001", "신고 내역을 찾을 수 없습니다."),
+    DUPLICATE_REPORT("REPORT_002", "이미 신고한 대상입니다."),
 
     // 일반 리소스 관련 에러
     RESOURCE_NOT_FOUND("RESOURCE_001", "리소스를 찾을 수 없습니다."),
+    INVALID_REQUEST("RESOURCE_002", "잘못된 요청입니다."),
 
     // 서버 에러
     INTERNAL_SERVER_ERROR("SERVER_001", "서버 내부 에러가 발생했습니다."),
