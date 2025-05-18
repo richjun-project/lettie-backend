@@ -42,6 +42,9 @@ class Conversation(
     @Column
     var blockedBy: Long? = null,
     
+    @Column(nullable = false)
+    var isDeleted: Boolean = false,
+    
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     val createdAt: LocalDateTime = LocalDateTime.now(),

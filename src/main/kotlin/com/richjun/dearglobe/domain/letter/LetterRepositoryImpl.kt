@@ -34,6 +34,7 @@ class LetterRepositoryImpl(
             .where(
                 letter.isPublic.eq(true),
                 letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
                 letter.user.gender.eq(gender),
                 countryCodeCondition(countryCode)
             )
@@ -55,6 +56,7 @@ class LetterRepositoryImpl(
             .where(
                 letter.isPublic.eq(true),
                 letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
                 countryCodeCondition(countryCode)
             )
             .orderBy(letter.createdAt.desc())
@@ -78,6 +80,7 @@ class LetterRepositoryImpl(
             .where(
                 letter.isPublic.eq(true),
                 letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
                 letter.user.gender.eq(gender),
                 countryCodeCondition(countryCode)
             )
@@ -99,6 +102,7 @@ class LetterRepositoryImpl(
             .where(
                 letter.isPublic.eq(true),
                 letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
                 countryCodeCondition(countryCode)
             )
             .orderBy(letter.user.countryCode.asc())
@@ -124,7 +128,10 @@ class LetterRepositoryImpl(
             .fetchJoin()
             .leftJoin(letter.tags)
             .fetchJoin()
-            .where(letter.user.id.eq(userId))
+            .where(
+                letter.user.id.eq(userId),
+                letter.isDeleted.eq(false)
+            )
             .orderBy(letter.createdAt.desc())
             .fetch()
             .also { logger.info("Found ${it.size} letters for user $userId") }
@@ -136,7 +143,10 @@ class LetterRepositoryImpl(
             .innerJoin(letter.user)
             .fetchJoin()
             .innerJoin(letter.conversation)
-            .where(letter.conversation.id.eq(conversationId))
+            .where(
+                letter.conversation.id.eq(conversationId),
+                letter.isDeleted.eq(false)
+            )
             .orderBy(letter.createdAt.asc())
             .fetch()
     }
@@ -147,7 +157,10 @@ class LetterRepositoryImpl(
             .innerJoin(letter.user)
             .fetchJoin()
             .innerJoin(letter.conversation)
-            .where(letter.conversation.id.eq(conversationId))
+            .where(
+                letter.conversation.id.eq(conversationId),
+                letter.isDeleted.eq(false)
+            )
             .orderBy(letter.createdAt.desc())
             .fetchFirst()
     }
@@ -159,7 +172,8 @@ class LetterRepositoryImpl(
             .innerJoin(letter.conversation)
             .where(
                 letter.user.id.eq(userId),
-                letter.conversation.id.eq(conversationId)
+                letter.conversation.id.eq(conversationId),
+                letter.isDeleted.eq(false)
             )
             .orderBy(letter.createdAt.desc())
             .fetchFirst()
@@ -171,7 +185,10 @@ class LetterRepositoryImpl(
         val count = queryFactory
             .select(letter.count())
             .from(letter)
-            .where(letter.conversation.id.eq(conversationId))
+            .where(
+                letter.conversation.id.eq(conversationId),
+                letter.isDeleted.eq(false)
+            )
             .fetchOne() ?: 0L
             
         logger.info("Found {} letters for conversationId: {}", count, conversationId)

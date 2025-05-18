@@ -92,6 +92,13 @@ data class BlockConversationRequest(
     val reason: String?
 )
 
+// 대화 차단/삭제 응답 DTO
+data class BlockResponse(
+    val conversationId: Long,
+    val isBlocked: Boolean,
+    val message: String
+)
+
 // 대화 신고 요청 DTO
 data class ReportUserRequest(
     val userId: Long,

@@ -203,7 +203,11 @@ class LetterService(
             throw ForbiddenException("해당 편지를 삭제할 권한이 없습니다")
         }
 
-        letterRepository.delete(letter)
+        // 실제로 삭제하지 않고 isDeleted 플래그를 true로 설정
+        letter.isDeleted = true
+        letterRepository.save(letter)
+        
+        println("편지 소프트 딜리트 완료. 편지 ID: ${letter.id}")
     }
 
     // Extension functions to convert Letter to DTO

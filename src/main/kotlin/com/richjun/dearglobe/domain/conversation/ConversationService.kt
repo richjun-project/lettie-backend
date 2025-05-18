@@ -271,7 +271,7 @@ class ConversationService(
     }
 
     @Transactional
-    fun blockUser(email: String, request: BlockConversationRequest) {
+    fun blockUser(email: String, request: BlockConversationRequest): BlockResponse {
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다")
 
@@ -292,10 +292,16 @@ class ConversationService(
             reason = request.reason
         )
         blockedUserRepository.save(blockedUser)
+        
+        return BlockResponse(
+            conversationId = conversation.id,
+            isBlocked = true,
+            message = "대화가 차단되었습니다"
+        )
     }
 
     @Transactional
-    fun unblockUser(email: String, conversationId: Long) {
+    fun unblockUser(email: String, conversationId: Long): BlockResponse {
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다")
 
@@ -315,19 +321,42 @@ class ConversationService(
 
         // 차단 목록에서 제거
         blockedUserRepository.deleteByUserIdAndBlockedUserId(user.id, partner.id)
+        
+        return BlockResponse(
+            conversationId = conversation.id,
+            isBlocked = false,
+            message = "차단이 해제되었습니다"
+        )
     }
 
     @Transactional
-    fun deleteConversation(email: String, conversationId: Long) {
+    fun deleteConversation(email: String, conversationId: Long): BlockResponse {
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다")
 
         val conversation = conversationRepository.findByIdAndUserId(conversationId, user.id)
             ?: throw NotFoundException("대화를 찾을 수 없습니다")
-
-        // 실제로는 대화를 삭제하지 않고 사용자에게 보이지 않도록 처리하는 로직 필요
-        // 여기서는 예시로 삭제 로직 구현
-        conversationRepository.delete(conversation)
+            
+        // 대화를 소프트 딜리트
+        conversation.isDeleted = true
+        conversationRepository.save(conversation)
+        
+        println("대화 소프트 딜리트 완료. 대화 ID: ${conversation.id}")
+        
+        // 대화에 포함된 모든 편지도 소프트 딜리트
+        val letters = letterRepository.findByConversationIdOrderByCreatedAtAsc(conversation.id)
+        letters.forEach { letter ->
+            letter.isDeleted = true
+            letterRepository.save(letter)
+        }
+        
+        println("대화에 포함된 ${letters.size}개의 편지 소프트 딜리트 완료")
+        
+        return BlockResponse(
+            conversationId = conversation.id,
+            isBlocked = false,
+            message = "대화가 삭제되었습니다"
+        )
     }
 
     // 헬퍼 메서드

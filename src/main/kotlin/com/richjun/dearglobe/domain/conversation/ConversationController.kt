@@ -1,13 +1,6 @@
 package com.richjun.dearglobe.domain.conversation
 
-import com.richjun.dearglobe.domain.conversation.dto.BlockConversationRequest
-import com.richjun.dearglobe.domain.conversation.dto.ContactExchangeActionRequest
-import com.richjun.dearglobe.domain.conversation.dto.ContactExchangeRequest
-import com.richjun.dearglobe.domain.conversation.dto.ContactExchangeResponse
-import com.richjun.dearglobe.domain.conversation.dto.ContactExchangeStatusResponse
-import com.richjun.dearglobe.domain.conversation.dto.ConversationDetailResponse
-import com.richjun.dearglobe.domain.conversation.dto.ConversationResponse
-import com.richjun.dearglobe.domain.conversation.dto.ReportUserRequest
+import com.richjun.dearglobe.domain.conversation.dto.*
 import com.richjun.dearglobe.domain.user.BlockedUserService
 import com.richjun.dearglobe.domain.user.CustomUserDetails
 import jakarta.validation.Valid
@@ -65,27 +58,24 @@ class ConversationController(
     fun blockUser(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: BlockConversationRequest
-    ): ResponseEntity<Void> {
-        conversationService.blockUser(userDetails.getEmail(), request)
-        return ResponseEntity.ok().build()
+    ): ResponseEntity<BlockResponse> {
+        return ResponseEntity.ok(conversationService.blockUser(userDetails.getEmail(), request))
     }
 
     @DeleteMapping("/{conversationId}/block")
     fun unblockUser(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable conversationId: Long
-    ): ResponseEntity<Void> {
-        conversationService.unblockUser(userDetails.getEmail(), conversationId)
-        return ResponseEntity.ok().build()
+    ): ResponseEntity<BlockResponse> {
+        return ResponseEntity.ok(conversationService.unblockUser(userDetails.getEmail(), conversationId))
     }
 
     @DeleteMapping("/{conversationId}")
     fun deleteConversation(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable conversationId: Long
-    ): ResponseEntity<Void> {
-        conversationService.deleteConversation(userDetails.getEmail(), conversationId)
-        return ResponseEntity.ok().build()
+    ): ResponseEntity<BlockResponse> {
+        return ResponseEntity.ok(conversationService.deleteConversation(userDetails.getEmail(), conversationId))
     }
 
     @PostMapping("/report")

@@ -21,7 +21,8 @@ class ConversationRepositoryImpl(
             .innerJoin(conversation.partner)
             .fetchJoin()
             .where(
-                conversation.user.id.eq(userId).or(conversation.partner.id.eq(userId))
+                conversation.user.id.eq(userId).or(conversation.partner.id.eq(userId)),
+                conversation.isDeleted.eq(false)
             )
             .orderBy(conversation.updatedAt.desc())
             .fetch()
@@ -36,7 +37,8 @@ class ConversationRepositoryImpl(
             .fetchJoin()
             .where(
                 conversation.id.eq(id),
-                conversation.user.id.eq(userId).or(conversation.partner.id.eq(userId))
+                conversation.user.id.eq(userId).or(conversation.partner.id.eq(userId)),
+                conversation.isDeleted.eq(false)
             )
             .fetchOne()
     }
@@ -50,7 +52,8 @@ class ConversationRepositoryImpl(
             .fetchJoin()
             .where(
                 conversation.user.id.eq(userId1).and(conversation.partner.id.eq(userId2))
-                    .or(conversation.user.id.eq(userId2).and(conversation.partner.id.eq(userId1)))
+                    .or(conversation.user.id.eq(userId2).and(conversation.partner.id.eq(userId1))),
+                conversation.isDeleted.eq(false)
             )
             .fetchOne()
     }
