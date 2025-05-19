@@ -249,7 +249,8 @@ class LetterService(
         profileImage = this.user.profileImageUrl,
         createdAt = this.createdAt,
         isAlreadyOpened = false,
-        isMyLetter = false
+        isMyLetter = false,
+        conversationId = this.conversation?.id
     )
     
     private fun Letter.toLetterResponseWithOpenStatus(isAlreadyOpened: Boolean) = LetterResponse(
@@ -266,7 +267,8 @@ class LetterService(
         profileImage = this.user.profileImageUrl,
         createdAt = this.createdAt,
         isAlreadyOpened = isAlreadyOpened,
-        isMyLetter = false
+        isMyLetter = false,
+        conversationId = this.conversation?.id
     )
     
     private fun Letter.toLetterResponseWithStatus(isAlreadyOpened: Boolean, isMyLetter: Boolean) = LetterResponse(
@@ -283,7 +285,8 @@ class LetterService(
         profileImage = this.user.profileImageUrl,
         createdAt = this.createdAt,
         isAlreadyOpened = isAlreadyOpened,
-        isMyLetter = isMyLetter
+        isMyLetter = isMyLetter,
+        conversationId = this.conversation?.id
     )
 
     private fun Letter.toLetterDetailResponse() = LetterDetailResponse(

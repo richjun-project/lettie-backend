@@ -21,7 +21,8 @@ data class LetterResponse(
     val profileImage: String?,
     val createdAt: LocalDateTime,
     val isAlreadyOpened: Boolean = false,
-    val isMyLetter: Boolean = false
+    val isMyLetter: Boolean = false,
+    val conversationId: Long? = null,
 )
 
 data class LetterDetailResponse(
