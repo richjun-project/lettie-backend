@@ -9,15 +9,17 @@ enum class ErrorCode(
     TOKEN_EXPIRED("AUTH_002", "만료된 토큰입니다."),
     INVALID_CREDENTIALS("AUTH_003", "잘못된 이메일 또는 비밀번호입니다."),
     FORBIDDEN("AUTH_004", "접근 권한이 없습니다."),
+    INVALID_PASSWORD("AUTH_005", "비밀번호가 일치하지 않습니다."),
 
     // 사용자 관련 에러
     USER_NOT_FOUND("USER_001", "사용자를 찾을 수 없습니다."),
     DUPLICATE_EMAIL("USER_002", "이미 존재하는 이메일입니다."),
     DUPLICATE_PHONE_NUMBER("USER_003", "이미 존재하는 전화번호입니다."),
 
+
     // 편지 관련 에러
     LETTER_NOT_FOUND("LETTER_001", "편지를 찾을 수 없습니다."),
-    
+
     // 신고 관련 에러
     REPORT_NOT_FOUND("REPORT_001", "신고 내역을 찾을 수 없습니다."),
     DUPLICATE_REPORT("REPORT_002", "이미 신고한 대상입니다."),

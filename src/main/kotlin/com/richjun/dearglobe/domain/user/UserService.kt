@@ -1,6 +1,8 @@
 package com.richjun.dearglobe.domain.user
 
 import com.richjun.dearglobe.domain.user.dto.*
+import com.richjun.dearglobe.global.exception.BadRequestException
+import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.UserNotFoundException
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Profile
@@ -200,7 +202,7 @@ class UserService(
 
         // 비밀번호 확인
         if (!passwordEncoder.matches(request.password, user.password)) {
-            throw BadRequestException("비밀번호가 일치하지 않습니다")
+            throw BadRequestException("비밀번호가 일치하지 않습니다", ErrorCode.INVALID_PASSWORD)
         }
 
         // 사용자 계정 소프트 딜리트
