@@ -301,7 +301,8 @@ class LetterService(
         gender = this.user.gender?.name?.lowercase() ?: "unknown",
         age = this.user.age ?: 0,
         profileImage = this.user.profileImageUrl,
-        createdAt = this.createdAt
+        createdAt = this.createdAt,
+        conversationId = this.conversation?.id
     )
     
     @Transactional

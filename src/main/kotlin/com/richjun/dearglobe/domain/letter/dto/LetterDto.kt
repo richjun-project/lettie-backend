@@ -37,7 +37,8 @@ data class LetterDetailResponse(
     val gender: String,
     val age: Int,
     val profileImage: String?,
-    val createdAt: LocalDateTime
+    val createdAt: LocalDateTime,
+    val conversationId: Long? = null
 )
 
 data class CreateLetterRequest(
