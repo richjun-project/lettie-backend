@@ -1,11 +1,11 @@
 package com.richjun.dearglobe.domain.user
 
+import com.richjun.dearglobe.domain.gem.GemService
 import com.richjun.dearglobe.domain.user.dto.*
 import com.richjun.dearglobe.global.exception.BadRequestException
 import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.UserNotFoundException
 import org.slf4j.LoggerFactory
-import org.springframework.context.annotation.Profile
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -13,7 +13,8 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class UserService(
     private val userRepository: UserRepository,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
+    private val gemService: GemService
 ) {
     private val logger = LoggerFactory.getLogger(UserService::class.java)
 
@@ -72,9 +73,7 @@ class UserService(
 
         userRepository.save(user)
 
-        // 젬 카운트는 실제 서비스에서는 GemService에서 가져와야 함
-        // 여기서는 임시로 0 설정
-        val gemCount = 0
+
 
         return ProfileResponse(
             id = user.id,
@@ -87,7 +86,6 @@ class UserService(
             interests = user.interests.toList(),
             characters = user.characters.toList(),
             profileImageUrl = user.profileImageUrl,
-            gemCount = gemCount
         )
     }
 
@@ -98,7 +96,7 @@ class UserService(
 
         // 젬 카운트는 실제 서비스에서는 GemService에서 가져와야 함
         // 여기서는 임시로 0 설정
-        val gemCount = 0
+        val gemCount = gemService.getGemBalance(email).gems
 
         return ProfileResponse(
             id = user.id,
@@ -111,7 +109,6 @@ class UserService(
             interests = user.interests.toList(),
             characters = user.characters.toList(),
             profileImageUrl = user.profileImageUrl,
-            gemCount = gemCount
         )
     }
 
@@ -135,12 +132,16 @@ class UserService(
     }
 
     @Transactional
-    fun updateNotificationSettings(email: String, request: NotificationSettingsUpdateRequest): NotificationSettingsResponse {
+    fun updateNotificationSettings(
+        email: String,
+        request: NotificationSettingsUpdateRequest
+    ): NotificationSettingsResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
 
         // 모든 알림 설정이 동일한 값을 가지도록 함
-        val isEnabled = request.newLetterNotification && request.contactExchangeNotification && request.systemNotification
+        val isEnabled =
+            request.newLetterNotification && request.contactExchangeNotification && request.systemNotification
         user.isNotificationEnabled = isEnabled
         userRepository.save(user)
 
@@ -188,10 +189,10 @@ class UserService(
     fun updateFcmToken(email: String, fcmToken: String) {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
-            
+
         user.updateFcmToken(fcmToken)
         userRepository.save(user)
-        
+
         logger.info("사용자 FCM 토큰 업데이트 완료: $email")
     }
 
@@ -212,7 +213,7 @@ class UserService(
         // 관련 데이터 처리
         // 1. FCM 토큰 삭제
         user.updateFcmToken(null)
-        
+
         // 2. 리프레시 토큰 삭제
         user.updateRefreshToken(null)
 

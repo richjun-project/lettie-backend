@@ -16,7 +16,6 @@ data class ProfileResponse(
     val interests: List<String>,
     val characters: List<String>,
     val profileImageUrl: String?,
-    val gemCount: Int
 )
 
 data class ProfileCreateStatusResponse(
