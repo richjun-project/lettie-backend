@@ -109,4 +109,12 @@ class UserController(
             )
         )
     }
+
+    @DeleteMapping("/account")
+    fun deleteAccount(
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
+        @Valid @RequestBody request: DeleteAccountRequest
+    ): ResponseEntity<DeleteAccountResponse> {
+        return ResponseEntity.ok(userService.deleteAccount(userDetails.getEmail(), request))
+    }
 } 

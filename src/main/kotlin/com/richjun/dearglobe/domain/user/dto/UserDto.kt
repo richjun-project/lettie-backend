@@ -101,4 +101,14 @@ data class FcmTokenRequest(
 data class FcmTokenResponse(
     val success: Boolean,
     val message: String
+)
+
+data class DeleteAccountRequest(
+    @field:NotBlank(message = "비밀번호는 필수입니다")
+    val password: String
+)
+
+data class DeleteAccountResponse(
+    val success: Boolean,
+    val message: String
 ) 

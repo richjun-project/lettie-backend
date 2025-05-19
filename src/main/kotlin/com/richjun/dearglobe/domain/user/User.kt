@@ -58,6 +58,9 @@ class User(
     @Column
     var profileImageUrl: String? = null,
 
+    @Column(nullable = false)
+    var isDeleted: Boolean = false,
+
     @ElementCollection
     @CollectionTable(
         name = "user_interests",
@@ -66,7 +69,6 @@ class User(
     @Column(name = "interest")
     var interests: MutableSet<String> = mutableSetOf(),
 
-
     @ElementCollection
     @CollectionTable(
         name = "user_characters",
@@ -74,7 +76,6 @@ class User(
     )
     @Column(name = "characters")
     var characters: MutableSet<String> = mutableSetOf(),
-
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

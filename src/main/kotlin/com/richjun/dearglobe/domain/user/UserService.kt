@@ -4,12 +4,14 @@ import com.richjun.dearglobe.domain.user.dto.*
 import com.richjun.dearglobe.global.exception.UserNotFoundException
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Profile
+import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 class UserService(
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val passwordEncoder: PasswordEncoder
 ) {
     private val logger = LoggerFactory.getLogger(UserService::class.java)
 
@@ -189,5 +191,32 @@ class UserService(
         userRepository.save(user)
         
         logger.info("사용자 FCM 토큰 업데이트 완료: $email")
+    }
+
+    @Transactional
+    fun deleteAccount(email: String, request: DeleteAccountRequest): DeleteAccountResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw UserNotFoundException()
+
+        // 비밀번호 확인
+        if (!passwordEncoder.matches(request.password, user.password)) {
+            throw BadRequestException("비밀번호가 일치하지 않습니다")
+        }
+
+        // 사용자 계정 소프트 딜리트
+        user.isDeleted = true
+        userRepository.save(user)
+
+        // 관련 데이터 처리
+        // 1. FCM 토큰 삭제
+        user.updateFcmToken(null)
+        
+        // 2. 리프레시 토큰 삭제
+        user.updateRefreshToken(null)
+
+        return DeleteAccountResponse(
+            success = true,
+            message = "회원 탈퇴가 완료되었습니다"
+        )
     }
 } 
