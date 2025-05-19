@@ -1,7 +1,6 @@
-package com.richjun.dearglobe.domain.support.dto
+package com.richjun.dearglobe.domain.faq.dto
 
-import com.richjun.dearglobe.domain.support.NoticeCategory
-import java.time.LocalDateTime
+import com.richjun.dearglobe.domain.notice.NoticeCategory
 
 // 공지사항 생성 요청 DTO
 data class CreateNoticeRequest(

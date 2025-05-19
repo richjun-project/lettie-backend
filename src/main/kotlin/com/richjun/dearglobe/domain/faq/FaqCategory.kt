@@ -1,4 +1,4 @@
-package com.richjun.dearglobe.domain.support
+package com.richjun.dearglobe.domain.faq
 
 enum class FaqCategory {
     ACCOUNT,          // 계정

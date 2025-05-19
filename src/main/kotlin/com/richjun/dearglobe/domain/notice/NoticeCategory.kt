@@ -1,4 +1,4 @@
-package com.richjun.dearglobe.domain.support
+package com.richjun.dearglobe.domain.notice
 
 enum class NoticeCategory {
     ANNOUNCEMENT,    // 공지사항

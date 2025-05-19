@@ -1,4 +1,4 @@
-package com.richjun.dearglobe.domain.support
+package com.richjun.dearglobe.domain.faq
 
 import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp

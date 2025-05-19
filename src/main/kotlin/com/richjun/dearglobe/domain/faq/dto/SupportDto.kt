@@ -1,7 +1,7 @@
-package com.richjun.dearglobe.domain.support.dto
+package com.richjun.dearglobe.domain.faq.dto
 
-import com.richjun.dearglobe.domain.support.FaqCategory
-import com.richjun.dearglobe.domain.support.NoticeCategory
+import com.richjun.dearglobe.domain.faq.FaqCategory
+import com.richjun.dearglobe.domain.notice.NoticeCategory
 import java.time.LocalDateTime
 
 // 공지사항 응답 DTO
