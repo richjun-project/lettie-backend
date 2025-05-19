@@ -60,6 +60,7 @@ class UserService(
             gender = request.gender?.let { Gender.valueOf(it.uppercase()) },
             age = request.age,
             bio = request.bio,
+            profileImageUrl = request.profileImageUrl,
             occupation = request.occupation,
             interests = request.interests.toSet(),
             characters = request.characters.toSet()

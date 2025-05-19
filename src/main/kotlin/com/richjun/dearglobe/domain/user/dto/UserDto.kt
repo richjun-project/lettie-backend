@@ -51,8 +51,8 @@ data class ProfileUpdateRequest(
     val bio : String?,
     val occupation: String?,
     val interests: List<String>,
-    val characters: Set<String>
-
+    val characters: Set<String>,
+    val profileImageUrl: String?
 )
 
 data class InterestResponse(
