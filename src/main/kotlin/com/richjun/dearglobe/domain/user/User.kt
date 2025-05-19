@@ -46,6 +46,8 @@ class User(
     @Column
     var isProfileCreated: Boolean = false,
 
+    @Column(nullable = false)
+    var isNotificationEnabled: Boolean = true,
 
     @Column
     var occupation: String? = null,

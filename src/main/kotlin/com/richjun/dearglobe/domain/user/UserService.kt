@@ -123,29 +123,27 @@ class UserService(
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
 
-        // 실제 구현에서는 사용자의 알림 설정을 가져오는 로직 구현
-        // 여기서는 기본값 반환
         return NotificationSettingsResponse(
-            newLetterNotification = true,
-            contactExchangeNotification = true,
-            systemNotification = true
+            newLetterNotification = user.isNotificationEnabled,
+            contactExchangeNotification = user.isNotificationEnabled,
+            systemNotification = user.isNotificationEnabled
         )
     }
 
     @Transactional
-    fun updateNotificationSettings(
-        email: String,
-        request: NotificationSettingsUpdateRequest
-    ): NotificationSettingsResponse {
+    fun updateNotificationSettings(email: String, request: NotificationSettingsUpdateRequest): NotificationSettingsResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
 
-        // 실제 구현에서는 사용자의 알림 설정을 업데이트하는 로직 구현
-        // 여기서는 입력 값을 그대로 반환
+        // 모든 알림 설정이 동일한 값을 가지도록 함
+        val isEnabled = request.newLetterNotification && request.contactExchangeNotification && request.systemNotification
+        user.isNotificationEnabled = isEnabled
+        userRepository.save(user)
+
         return NotificationSettingsResponse(
-            newLetterNotification = request.newLetterNotification,
-            contactExchangeNotification = request.contactExchangeNotification,
-            systemNotification = request.systemNotification
+            newLetterNotification = isEnabled,
+            contactExchangeNotification = isEnabled,
+            systemNotification = isEnabled
         )
     }
 
