@@ -32,8 +32,8 @@ class SecurityConfig(
                     "/api/v1/auth/reissue",
                     "/api/v1/auth/find-email",
                     "/api/v1/auth/reset-password",
-                ).permitAll()ㄲ
-                    .anyRequest().authenticated()
+                ).permitAll()
+                   .anyRequest().authenticated()
             }
             .addFilterBefore(
                 JwtAuthenticationFilter(jwtTokenProvider),
