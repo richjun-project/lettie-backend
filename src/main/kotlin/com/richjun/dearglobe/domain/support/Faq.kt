@@ -1,4 +1,4 @@
-package com.richjun.dearglobe.domain.notice
+package com.richjun.dearglobe.domain.support
 
 import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp
@@ -6,24 +6,24 @@ import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "notices")
-class Notice(
+@Table(name = "support_faqs")
+class Faq(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,
 
     @Column(nullable = false)
-    var title: String,
+    var question: String,
 
     @Column(columnDefinition = "TEXT", nullable = false)
-    var content: String,
+    var answer: String,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    var category: NoticeCategory,
+    var category: FaqCategory,
 
     @Column(nullable = false)
-    var isImportant: Boolean = false,
+    var displayOrder: Int = 0,
 
     @Column(nullable = false)
     var isActive: Boolean = true,
@@ -35,11 +35,4 @@ class Notice(
     @UpdateTimestamp
     @Column(nullable = false)
     var updatedAt: LocalDateTime = LocalDateTime.now()
-)
-
-enum class NoticeCategory {
-    GENERAL,    // 일반 공지
-    UPDATE,     // 업데이트
-    EVENT,      // 이벤트
-    MAINTENANCE // 점검
-} 
+) 

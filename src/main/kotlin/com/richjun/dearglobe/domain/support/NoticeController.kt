@@ -1,6 +1,6 @@
-package com.richjun.dearglobe.domain.notice
+package com.richjun.dearglobe.domain.support
 
-import com.richjun.dearglobe.domain.notice.dto.*
+import com.richjun.dearglobe.domain.support.dto.*
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity

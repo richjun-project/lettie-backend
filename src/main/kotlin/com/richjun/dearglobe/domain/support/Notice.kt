@@ -4,9 +4,10 @@ import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
+import com.richjun.dearglobe.domain.support.dto.NoticeResponse
 
 @Entity
-@Table(name = "notices")
+@Table(name = "support_notices")
 class Notice(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,50 +38,12 @@ class Notice(
     var updatedAt: LocalDateTime = LocalDateTime.now()
 )
 
-enum class NoticeCategory {
-    ANNOUNCEMENT,    // 공지사항
-    UPDATE,          // 업데이트
-    EVENT,           // 이벤트
-    MAINTENANCE      // 점검
-}
-
-@Entity
-@Table(name = "faqs")
-class Faq(
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long = 0,
-
-    @Column(nullable = false)
-    var question: String,
-
-    @Column(columnDefinition = "TEXT", nullable = false)
-    var answer: String,
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    var category: FaqCategory,
-
-    @Column(nullable = false)
-    var displayOrder: Int = 0,
-
-    @Column(nullable = false)
-    var isActive: Boolean = true,
-
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    val createdAt: LocalDateTime = LocalDateTime.now(),
-
-    @UpdateTimestamp
-    @Column(nullable = false)
-    var updatedAt: LocalDateTime = LocalDateTime.now()
-)
-
-enum class FaqCategory {
-    ACCOUNT,          // 계정
-    LETTER,           // 편지
-    CONTACT_EXCHANGE, // 연락처 교환
-    PAYMENT,          // 결제
-    GEM,              // 젬
-    ETC               // 기타
-} 
+fun Notice.toResponse(): NoticeResponse = NoticeResponse(
+    id = this.id,
+    title = this.title,
+    content = this.content,
+    category = this.category,
+    isImportant = this.isImportant,
+    createdAt = this.createdAt,
+    updatedAt = this.updatedAt
+) 
