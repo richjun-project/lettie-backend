@@ -320,11 +320,6 @@ class LetterService(
         var originalLetter = letterRepository.findById(originalLetterId)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $originalLetterId", ErrorCode.LETTER_NOT_FOUND) }
         
-        // 본인 편지에는 답장할 수 없음
-        if (originalLetter.user.id == user.id) {
-            throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
-        }
-        
         // 대화(Conversation) 찾기 또는 생성
         var conversation: Conversation
         
