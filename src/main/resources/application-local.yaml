@@ -27,10 +27,9 @@ spring:
 
 jwt:
   secret-key: ${JWT_SECRET_KEY}
-#  access-token-expiration: 3600000  # 1시간
-#  refresh-token-expiration: 604800000  # 7일
-  access-token-expiration: 10000  # 20초
-  refresh-token-expiration: 20000  # 3분
+  access-token-expiration: 3600000  # 1시간
+  refresh-token-expiration: 604800000  # 7일
+
 
 cloud:
   aws:
