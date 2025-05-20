@@ -19,8 +19,8 @@ class GemService(
 ) {
 
     companion object {
-        const val GEMS_REQUIRED_PER_OPEN = 1
-        const val FREE_OPENS_PER_DAY = 3
+        const val GEMS_REQUIRED_PER_OPEN = 10
+        const val FREE_OPENS_PER_DAY = 1
     }
 
     @Transactional(readOnly = true)
