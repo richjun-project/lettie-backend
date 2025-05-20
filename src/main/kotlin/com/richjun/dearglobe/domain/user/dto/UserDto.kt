@@ -47,7 +47,7 @@ data class ProfileUpdateRequest(
     val nickname: String,
     val gender: String?,
     val age: Int?,
-    val bio : String?,
+    val bio: String?,
     val occupation: String?,
     val interests: List<String>,
     val characters: Set<String>,
@@ -102,10 +102,6 @@ data class FcmTokenResponse(
     val message: String
 )
 
-data class DeleteAccountRequest(
-    @field:NotBlank(message = "비밀번호는 필수입니다")
-    val password: String
-)
 
 data class DeleteAccountResponse(
     val success: Boolean,

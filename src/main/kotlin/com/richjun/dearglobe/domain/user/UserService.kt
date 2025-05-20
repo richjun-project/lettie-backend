@@ -197,14 +197,9 @@ class UserService(
     }
 
     @Transactional
-    fun deleteAccount(email: String, request: DeleteAccountRequest): DeleteAccountResponse {
+    fun deleteAccount(email: String): DeleteAccountResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
-
-        // 비밀번호 확인
-        if (!passwordEncoder.matches(request.password, user.password)) {
-            throw BadRequestException("비밀번호가 일치하지 않습니다", ErrorCode.INVALID_PASSWORD)
-        }
 
         // 사용자 계정 소프트 딜리트
         user.isDeleted = true
