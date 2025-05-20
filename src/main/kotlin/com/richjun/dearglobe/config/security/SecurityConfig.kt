@@ -33,6 +33,7 @@ class SecurityConfig(
                     "/api/v1/auth/find-email",
                     "/api/v1/auth/reset-password",
                     "/api/v1/auth/refresh",
+                    "/actuator/**"
                 ).permitAll()
                    .anyRequest().authenticated()
             }
