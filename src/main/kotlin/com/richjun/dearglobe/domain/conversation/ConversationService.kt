@@ -4,12 +4,14 @@ import com.richjun.dearglobe.domain.conversation.dto.*
 import com.richjun.dearglobe.domain.letter.LetterRepository
 import com.richjun.dearglobe.domain.notification.Notification
 import com.richjun.dearglobe.domain.notification.NotificationRepository
+import com.richjun.dearglobe.domain.notification.NotificationService
 import com.richjun.dearglobe.domain.notification.NotificationType
 import com.richjun.dearglobe.domain.report.ReportService
 import com.richjun.dearglobe.domain.user.*
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
 import com.richjun.dearglobe.global.firebase.FCMService
+import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -24,8 +26,9 @@ class ConversationService(
     private val blockedUserRepository: BlockedUserRepository,
     private val blockedUserService: BlockedUserService,
     private val reportService: ReportService,
-    private val applicationContext: org.springframework.context.ApplicationContext,
-    private val fcmService: FCMService
+    private val applicationContext: ApplicationContext,
+    private val fcmService: FCMService,
+    private val notificationService: NotificationService
 ) {
 
     @Transactional(readOnly = true)
@@ -35,23 +38,23 @@ class ConversationService(
 
         // 차단한 사용자 ID 목록 가져오기
         val blockedUserIds = blockedUserService.getBlockedUserIds(user.id)
-        
+
         // 신고한 사용자 ID 목록 가져오기
         val reportedUserIds = reportService.getReportedUserIds(user.id)
-        
+
         // 차단 또는 신고한 사용자 ID 목록 (중복 제거)
         val excludedUserIds = (blockedUserIds + reportedUserIds).toSet()
-        
+
         // 사용자의 모든 대화 가져오기
         val allConversations = conversationRepository.findByUserIdOrderByUpdatedAtDesc(user.id)
-        
+
         // 차단 또는 신고한 사용자와의 대화 필터링
         val filteredConversations = allConversations.filter { conversation ->
-            val partnerId = if (conversation.user.id == user.id) 
-                conversation.partner.id 
-            else 
+            val partnerId = if (conversation.user.id == user.id)
+                conversation.partner.id
+            else
                 conversation.user.id
-                
+
             !excludedUserIds.contains(partnerId)
         }
 
@@ -162,7 +165,7 @@ class ConversationService(
                 referenceId = conversation.id
             )
             notificationRepository.save(notification)
-            
+
             // FCM 알림 전송
             if (partner.fcmToken != null) {
                 val title = "연락처 교환 요청"
@@ -183,7 +186,7 @@ class ConversationService(
                 referenceId = conversation.id
             )
             notificationRepository.save(notification)
-            
+
             // FCM 알림 전송
             if (partner.fcmToken != null) {
                 val title = "연락처 교환 완료"
@@ -261,7 +264,7 @@ class ConversationService(
                     referenceId = conversation.id
                 )
                 notificationRepository.save(notification)
-                
+
                 // FCM 알림 전송
                 if (partner.fcmToken != null) {
                     val title = "연락처 교환 승인"
@@ -293,7 +296,7 @@ class ConversationService(
                     referenceId = conversation.id
                 )
                 notificationRepository.save(notification)
-                
+
                 // FCM 알림 전송
                 if (partner.fcmToken != null) {
                     val title = "연락처 교환 거절"
@@ -360,7 +363,7 @@ class ConversationService(
             reason = request.blockReason.detailReason
         )
         blockedUserRepository.save(blockedUser)
-        
+
         return BlockResponse(
             conversationId = conversation.id,
             isBlocked = true,
@@ -389,7 +392,7 @@ class ConversationService(
 
         // 차단 목록에서 제거
         blockedUserRepository.deleteByUserIdAndBlockedUserId(user.id, partner.id)
-        
+
         return BlockResponse(
             conversationId = conversation.id,
             isBlocked = false,
@@ -404,22 +407,40 @@ class ConversationService(
 
         val conversation = conversationRepository.findByIdAndUserId(conversationId, user.id)
             ?: throw NotFoundException("대화를 찾을 수 없습니다")
-            
+
         // 대화를 소프트 딜리트
         conversation.isDeleted = true
         conversationRepository.save(conversation)
-        
+
         println("대화 소프트 딜리트 완료. 대화 ID: ${conversation.id}")
-        
+
         // 대화에 포함된 모든 편지도 소프트 딜리트
         val letters = letterRepository.findByConversationIdOrderByCreatedAtAsc(conversation.id)
         letters.forEach { letter ->
             letter.isDeleted = true
             letterRepository.save(letter)
         }
-        
+
         println("대화에 포함된 ${letters.size}개의 편지 소프트 딜리트 완료")
-        
+
+        notificationService.createNotification(
+            userId = user.id,
+            title = "대화 삭제",
+            content = "${conversation.user.nickname}님이 대화를 떠났습니다.",
+            type = NotificationType.CONVERSATION_DELETED,
+            referenceId = conversation.id
+        )
+
+        if (conversation.partner.fcmToken != null) {
+            val title = "대화 삭제"
+            val body = "${conversation.user.nickname}님이 대화를 떠났습니다."
+            val data = mapOf(
+                "notificationType" to "CONVERSATION_DELETED",
+                "conversationId" to conversation.id.toString()
+            )
+            fcmService.sendPushNotification(conversation.partner.fcmToken!!, title, body, data)
+        }
+
         return BlockResponse(
             conversationId = conversation.id,
             isBlocked = false,
@@ -563,13 +584,13 @@ class ConversationService(
         conversation.exchangeCount = letterCount
 
         // 편지 교환 수가 5개에 도달하면 연락처 교환 가능 상태로 변경하고 알림 생성
-        if(conversation.exchangeCount >= 5 && conversation.contactExchangeStatus == ContactExchangeStatus.NOT_ELIGIBLE) {
+        if (conversation.exchangeCount >= 5 && conversation.contactExchangeStatus == ContactExchangeStatus.NOT_ELIGIBLE) {
             conversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE
-            
+
             // 양쪽 사용자에게 알림 생성
             val user = conversation.user
             val partner = conversation.partner
-            
+
             // 사용자 알림 생성
             val userNotification = Notification(
                 user = user,
@@ -579,7 +600,7 @@ class ConversationService(
                 referenceId = conversation.id
             )
             notificationRepository.save(userNotification)
-            
+
             // 상대방 알림 생성
             val partnerNotification = Notification(
                 user = partner,
@@ -589,7 +610,7 @@ class ConversationService(
                 referenceId = conversation.id
             )
             notificationRepository.save(partnerNotification)
-            
+
             // FCM 알림 전송 (사용자)
             if (user.fcmToken != null) {
                 val title = "연락처 교환 가능"
@@ -600,7 +621,7 @@ class ConversationService(
                 )
                 fcmService.sendPushNotification(user.fcmToken!!, title, body, data)
             }
-            
+
             // FCM 알림 전송 (상대방)
             if (partner.fcmToken != null) {
                 val title = "연락처 교환 가능"
