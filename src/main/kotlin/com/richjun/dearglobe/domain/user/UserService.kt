@@ -1,9 +1,11 @@
 package com.richjun.dearglobe.domain.user
 
+import com.richjun.dearglobe.domain.conversation.ConversationRepository
+import com.richjun.dearglobe.domain.conversation.ConversationService
 import com.richjun.dearglobe.domain.gem.GemService
+import com.richjun.dearglobe.domain.letter.LetterRepository
+import com.richjun.dearglobe.domain.letter.LetterService
 import com.richjun.dearglobe.domain.user.dto.*
-import com.richjun.dearglobe.global.exception.BadRequestException
-import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.UserNotFoundException
 import org.slf4j.LoggerFactory
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -14,7 +16,11 @@ import org.springframework.transaction.annotation.Transactional
 class UserService(
     private val userRepository: UserRepository,
     private val passwordEncoder: PasswordEncoder,
-    private val gemService: GemService
+    private val gemService: GemService,
+    private val conversationService: ConversationService,
+    private val conversationRepository: ConversationRepository,
+    private val letterService: LetterService,
+    private val letterRepository: LetterRepository
 ) {
     private val logger = LoggerFactory.getLogger(UserService::class.java)
 
@@ -204,6 +210,19 @@ class UserService(
         // 사용자 계정 소프트 딜리트
         user.isDeleted = true
         userRepository.save(user)
+
+        val allConversations = conversationRepository.findByUserIdOrderByUpdatedAtDesc(user.id)
+        val allLetters = letterRepository.findByUserId(user.id)
+
+        allConversations.forEach() { conversation ->
+            conversation.isDeleted = true
+            conversationRepository.save(conversation)
+        }
+
+        allLetters.forEach() { letter ->
+            letter.isDeleted = true
+            letterRepository.save(letter)
+        }
 
         // 관련 데이터 처리
         // 1. FCM 토큰 삭제
