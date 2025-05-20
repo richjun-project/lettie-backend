@@ -423,23 +423,46 @@ class ConversationService(
 
         println("대화에 포함된 ${letters.size}개의 편지 소프트 딜리트 완료")
 
-        notificationService.createNotification(
-            userId = user.id,
-            title = "대화 삭제",
-            content = "${conversation.user.nickname}님이 대화를 떠났습니다.",
-            type = NotificationType.CONVERSATION_DELETED,
-            referenceId = conversation.id
-        )
-
-        if (conversation.partner.fcmToken != null) {
-            val title = "대화 삭제"
-            val body = "${conversation.user.nickname}님이 대화를 떠났습니다."
-            val data = mapOf(
-                "notificationType" to "CONVERSATION_DELETED",
-                "conversationId" to conversation.id.toString()
+        if (conversation.partner.id == user.id) {
+            notificationService.createNotification(
+                userId = conversation.user.id,
+                title = "대화 삭제",
+                content = "${user.nickname}님이 대화를 떠났습니다.",
+                type = NotificationType.CONVERSATION_DELETED,
+                referenceId = conversation.id
             )
-            fcmService.sendPushNotification(conversation.partner.fcmToken!!, title, body, data)
+            if (conversation.user.fcmToken != null) {
+                val title = "대화 삭제"
+                val body = "${user.nickname}님이 대화를 떠났습니다."
+                val data = mapOf(
+                    "notificationType" to "CONVERSATION_DELETED",
+                    "conversationId" to conversation.id.toString()
+                )
+                fcmService.sendPushNotification(conversation.user.fcmToken!!, title, body, data)
+            }
         }
+
+        if (conversation.user.id == user.id) {
+            notificationService.createNotification(
+                userId = conversation.partner.id,
+                title = "대화 삭제",
+                content = "${user.nickname}님이 대화를 떠났습니다.",
+                type = NotificationType.CONVERSATION_DELETED,
+                referenceId = conversation.id
+            )
+            if (conversation.partner.fcmToken != null) {
+                val title = "대화 삭제"
+                val body = "${user.nickname}님이 대화를 떠났습니다."
+                val data = mapOf(
+                    "notificationType" to "CONVERSATION_DELETED",
+                    "conversationId" to conversation.id.toString()
+                )
+                fcmService.sendPushNotification(conversation.partner.fcmToken!!, title, body, data)
+            }
+        }
+
+
+
 
         return BlockResponse(
             conversationId = conversation.id,
