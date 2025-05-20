@@ -38,7 +38,7 @@ class LetterService(
         println("검색 요청: $searchRequest")
         val effectiveCountryCode = searchRequest.countryCode ?: "ALL"
         println("유효 국가 코드: $effectiveCountryCode")
-        
+
         val letters = when {
             searchRequest.gender != null && searchRequest.sortBy == "newest" -> {
                 println("최신순 + 성별 필터 조회")
@@ -82,48 +82,48 @@ class LetterService(
                 letterRepository.findLettersByCountryOrderByCreatedAtAsc(effectiveCountryCode)
             }
         }
-        
+
         println("조회된 편지 수: ${letters.size}")
-        
+
         // 사용자 이메일이 제공된 경우 사용자 정보 확인
         val result = if (searchRequest.userEmail != null) {
             val user = userRepository.findByEmail(searchRequest.userEmail)
             if (user != null) {
                 // 차단한 사용자 ID 목록 가져오기
                 val blockedUserIds = blockedUserService.getBlockedUserIds(user.id)
-                
+
                 // 신고한 사용자 ID 목록 가져오기
                 val reportedUserIds = reportService.getReportedUserIds(user.id)
-                
+
                 // 차단 또는 신고한 사용자 ID 목록 (중복 제거)
                 val excludedUserIds = (blockedUserIds + reportedUserIds).toSet()
                 println("차단/신고 제외할 사용자 ID 수: ${excludedUserIds.size}")
-                
+
                 // 차단/신고한 사용자가 작성한 편지는 제외
                 val filteredLetters = letters.filter { letter ->
                     !excludedUserIds.contains(letter.user.id)
                 }
                 println("필터링 후 편지 수: ${filteredLetters.size}")
-                
+
                 // 사용자가 참여한 모든 대화 목록을 찾음
                 val userConversations = conversationRepository.findByUserIdOrPartnerId(user.id, user.id)
                 val userConversationIds = userConversations.map { it.id }.toSet()
-                
+
                 // 각 편지에 대해 처리
                 filteredLetters.map { letter ->
                     // 내가 작성한 편지인지 확인
                     val isMyLetter = letter.user.id == user.id
-                    
+
                     // 내가 작성한 편지는 열어본 편지가 아니므로 false로 설정
                     // 내가 작성하지 않은 편지만 이미 대화를 시작했는지 확인
                     val isAlreadyOpened = if (isMyLetter) {
                         false
                     } else {
                         // 대화 시작 여부뿐만 아니라 실제 열람 기록도 확인
-                        (letter.conversation?.id in userConversationIds) || 
-                        letterOpenRecordRepository.existsByUserIdAndLetterId(user.id, letter.id)
+                        (letter.conversation?.id in userConversationIds) ||
+                                letterOpenRecordRepository.existsByUserIdAndLetterId(user.id, letter.id)
                     }
-                    
+
                     letter.toLetterResponseWithStatus(isAlreadyOpened, isMyLetter)
                 }
             } else {
@@ -132,7 +132,7 @@ class LetterService(
         } else {
             letters.map { it.toLetterResponse() }
         }
-        
+
         println("=== 편지 조회 완료 ===")
         return result
     }
@@ -146,19 +146,19 @@ class LetterService(
         if (!letter.isPublic && !letter.isReply) {
             throw ForbiddenException("비공개 편지입니다")
         }
-        
+
         // 사용자가 로그인한 경우, 이미 대화를 시작했는지 확인
         if (email != null) {
             val user = userRepository.findByEmail(email)
             if (user != null) {
                 // 사용자와 편지 작성자 사이에 대화가 존재하는지 확인
                 val existingConversation = conversationRepository.findByUserIdAndPartnerId(user.id, letter.user.id)
-                
+
                 // 이미 대화가 존재하면 안내 메시지 표시
                 if (existingConversation != null) {
                     throw ForbiddenException("이미 대화를 시작한 편지입니다")
                 }
-                
+
                 // 자신의 편지에는 답장할 수 없음
                 if (letter.user.id == user.id) {
                     throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
@@ -230,7 +230,7 @@ class LetterService(
         // 실제로 삭제하지 않고 isDeleted 플래그를 true로 설정
         letter.isDeleted = true
         letterRepository.save(letter)
-        
+
         println("편지 소프트 딜리트 완료. 편지 ID: ${letter.id}")
     }
 
@@ -252,7 +252,7 @@ class LetterService(
         isMyLetter = false,
         conversationId = this.conversation?.id
     )
-    
+
     private fun Letter.toLetterResponseWithOpenStatus(isAlreadyOpened: Boolean) = LetterResponse(
         id = this.id,
         title = this.title,
@@ -270,7 +270,7 @@ class LetterService(
         isMyLetter = false,
         conversationId = this.conversation?.id
     )
-    
+
     private fun Letter.toLetterResponseWithStatus(isAlreadyOpened: Boolean, isMyLetter: Boolean) = LetterResponse(
         id = this.id,
         title = this.title,
@@ -304,29 +304,33 @@ class LetterService(
         createdAt = this.createdAt,
         conversationId = this.conversation?.id
     )
-    
+
     @Transactional
     fun replyLetter(email: String, originalLetterId: Long, request: ReplyLetterRequest): ReplyLetterResponse {
         println("=== 답장 처리 시작 ===")
         println("사용자 이메일: $email")
         println("원본 편지 ID: $originalLetterId")
         println("제목: ${request.title}")
-        
+
         // 사용자 검증
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
-        
+
         // 원본 편지 검증
         var originalLetter = letterRepository.findById(originalLetterId)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $originalLetterId", ErrorCode.LETTER_NOT_FOUND) }
-        
+
+        if (originalLetter.isDeleted) {
+            throw NotFoundException("이미 삭제된 편지입니다", ErrorCode.LETTER_NOT_FOUND)
+        }
+
         // 대화(Conversation) 찾기 또는 생성
         var conversation: Conversation
-        
+
         println("=== 대화 관련 정보 ===")
         println("사용자 ID: ${user.id}")
         println("원본 편지 작성자 ID: ${originalLetter.user.id}")
-        
+
         // 원본 편지가 이미 conversation에 연결되어 있는지 확인
         if (originalLetter.conversation != null) {
             // 이미 대화가 존재하면 해당 대화를 사용
@@ -343,7 +347,7 @@ class LetterService(
             conversation = conversationRepository.save(newConversation)
             println("새로운 대화 생성 완료. 대화 ID: ${conversation.id}")
         }
-        
+
         // 새 편지 생성 (답장) - conversation 연결
         val replyLetter = Letter(
             title = request.title,
@@ -354,10 +358,10 @@ class LetterService(
             isPublic = false,  // 오늘의 편지에 표시되지 않도록 false로 설정
             isReply = true  // 답장 편지임을 표시
         )
-        
+
         val savedLetter = letterRepository.save(replyLetter)
         println("답장 편지 저장 완료. 편지 ID: ${savedLetter.id}")
-        
+
         // 원본 편지에도 conversation 연결 (아직 연결되어 있지 않은 경우)
         if (originalLetter.conversation == null) {
             println("원본 편지에 conversation 연결 중...")
@@ -365,18 +369,18 @@ class LetterService(
             letterRepository.save(originalLetter)
             println("원본 편지에 conversation 연결 완료")
         }
-        
+
         // 전체 편지 개수를 조회하여 conversation의 exchangeCount 업데이트
         val letterCount = letterRepository.countByConversationId(conversation.id)
         println("대화(ID: ${conversation.id})의 전체 편지 개수: $letterCount")
-        
+
         // conversation 객체의 속성을 업데이트하고 저장
         conversation.exchangeCount = letterCount
 
         // 편지 교환 수가 5개에 도달하면 연락처 교환 가능 상태로 변경하고 알림 생성
-        if(conversation.exchangeCount >= 5 && conversation.contactExchangeStatus == ContactExchangeStatus.NOT_ELIGIBLE) {
+        if (conversation.exchangeCount >= 5 && conversation.contactExchangeStatus == ContactExchangeStatus.NOT_ELIGIBLE) {
             conversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE
-            
+
             // 양쪽 사용자에게 알림 생성
             val userNotification = Notification(
                 user = conversation.user,
@@ -386,7 +390,7 @@ class LetterService(
                 referenceId = conversation.id
             )
             notificationRepository.save(userNotification)
-            
+
             // 상대방 알림 생성
             val partnerNotification = Notification(
                 user = conversation.partner,
@@ -396,7 +400,7 @@ class LetterService(
                 referenceId = conversation.id
             )
             notificationRepository.save(partnerNotification)
-            
+
             // FCM 알림 전송 (사용자)
             if (conversation.user.fcmToken != null) {
                 val title = "연락처 교환 가능"
@@ -407,7 +411,7 @@ class LetterService(
                 )
                 fcmService.sendPushNotification(conversation.user.fcmToken!!, title, body, data)
             }
-            
+
             // FCM 알림 전송 (상대방)
             if (conversation.partner.fcmToken != null) {
                 val title = "연락처 교환 가능"
@@ -422,7 +426,7 @@ class LetterService(
 
         conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
         println("대화 exchangeCount를 ${letterCount}로 업데이트 완료")
-        
+
         // 원본 편지 작성자에게 알림 보내기
         val recipient = originalLetter.user
 
@@ -450,7 +454,7 @@ class LetterService(
         } else {
             println("알림을 보낼 FCM 토큰이 없습니다: ${recipient.getEmail()}")
         }
-        
+
         return ReplyLetterResponse(
             success = true,
             message = "답장이 성공적으로 전송되었습니다",
@@ -464,16 +468,16 @@ class LetterService(
             println("=== 편지 열람 기록 시작 ===")
             println("사용자 이메일: $email")
             println("편지 ID: $letterId")
-            
+
             val user = userRepository.findByEmail(email)
                 ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
-                
+
             val letter = letterRepository.findById(letterId)
                 .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $letterId", ErrorCode.LETTER_NOT_FOUND) }
-                
+
             // 이미 열람 기록이 있는지 확인
             val existingRecord = letterOpenRecordRepository.findByUserIdAndLetterId(user.id, letterId)
-            
+
             if (existingRecord != null) {
                 println("이미 열람한 편지입니다.")
                 return LetterOpenResponse(
@@ -482,16 +486,16 @@ class LetterService(
                     message = "이미 열람한 편지입니다."
                 )
             }
-            
+
             // 새 열람 기록 생성
             val openRecord = LetterOpenRecord(
                 user = user,
                 letter = letter
             )
-            
+
             letterOpenRecordRepository.save(openRecord)
             println("편지 열람 기록 생성 완료. 사용자 ID: ${user.id}, 편지 ID: $letterId")
-            
+
             return LetterOpenResponse(
                 letterId = letterId,
                 success = true,
