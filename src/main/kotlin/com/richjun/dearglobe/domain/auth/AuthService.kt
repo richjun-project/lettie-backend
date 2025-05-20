@@ -52,7 +52,7 @@ class AuthService(
             ?: throw UserNotFoundException()
 
         if (user.isDeleted) {
-            throw UserNotFoundException()
+            throw DeletedUserException()
         }
 
         if (!passwordEncoder.matches(request.password, user.password)) {

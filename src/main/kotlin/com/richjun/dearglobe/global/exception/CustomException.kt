@@ -11,6 +11,9 @@ abstract class CustomException(
 class UserNotFoundException(message: String = "사용자를 찾을 수 없습니다.") :
     CustomException(ErrorCode.USER_NOT_FOUND, HttpStatus.NOT_FOUND, message)
 
+class DeletedUserException(message: String = "회원탈퇴한 사용자입니다.") :
+    CustomException(ErrorCode.USER_NOT_FOUND, HttpStatus.NOT_FOUND, message)
+
 class DuplicateEmailException(message: String = "이미 존재하는 이메일입니다.") :
     CustomException(ErrorCode.DUPLICATE_EMAIL, HttpStatus.CONFLICT, message)
 
