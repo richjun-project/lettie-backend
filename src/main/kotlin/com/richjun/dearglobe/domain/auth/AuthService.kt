@@ -24,7 +24,7 @@ class AuthService(
         if (userRepository.existsByEmail(request.email)) {
             throw DuplicateEmailException()
         }
-        if(userRepository.existsByCountryCodeAndPhoneNumber(request.countryCode, request.phoneNumber)) {
+        if (userRepository.existsByCountryCodeAndPhoneNumber(request.countryCode, request.phoneNumber)) {
             throw DuplicatePhoneNumberException()
         }
 
@@ -50,6 +50,10 @@ class AuthService(
     fun login(request: LoginRequest): TokenResponse {
         val user = userRepository.findByEmail(request.email)
             ?: throw UserNotFoundException()
+
+        if (user.isDeleted) {
+            throw UserNotFoundException()
+        }
 
         if (!passwordEncoder.matches(request.password, user.password)) {
             throw InvalidCredentialsException()
