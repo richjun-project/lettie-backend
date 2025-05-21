@@ -103,6 +103,7 @@ class ConversationService(
             },
             exchangeCount = conversation.exchangeCount,
             contactExchangeStatus = getContactExchangeStatusForUser(conversation, user.id),
+            requesterId = conversation.requesterId,
             isBlocked = conversation.isBlocked
         )
     }
@@ -112,98 +113,161 @@ class ConversationService(
         val user = userRepository.findByEmail(email)
             ?: throw NotFoundException("사용자를 찾을 수 없습니다")
 
-        val conversation = conversationRepository.findByIdAndUserId(request.conversationId, user.id)
-            ?: throw NotFoundException("대화를 찾을 수 없습니다")
+        val conversation = conversationRepository.findById(request.conversationId)
+            .orElseThrow { NotFoundException("대화를 찾을 수 없습니다") }
 
-        if (conversation.exchangeCount < 5) {
-            throw ForbiddenException("연락처 교환은 5번 이상 편지를 주고받은 후에 가능합니다")
+        // 현재 사용자가 대화 참여자인지 확인
+        if (conversation.user.id != user.id && conversation.partner.id != user.id) {
+            throw ForbiddenException("해당 대화에 참여하고 있지 않습니다.")
         }
 
-        val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
+        // 편지 교환 횟수 확인
+        if (conversation.exchangeCount < 5) {
+            throw ForbiddenException("연락처 교환은 5번 이상 편지를 주고받은 후에 가능합니다.")
+        }
 
-        // 사용자 연락처 정보 저장 또는 업데이트
-        var contactInfo = contactInfoRepository.findByUserId(user.id)
-        if (contactInfo == null) {
-            contactInfo = ContactInfo(
-                user = user,
-                email = request.email,
-                messenger = request.messenger,
-                message = request.message
-            )
-            contactInfoRepository.save(contactInfo)
-        } else {
+        // 사용자 연락처 정보 저장/업데이트
+        val contactInfo = contactInfoRepository.findByUserId(user.id) ?: ContactInfo(
+            user = user,
+            email = request.email,
+            messenger = request.messenger,
+            message = request.message
+        ).also {
+            contactInfoRepository.save(it)
+        }
+
+        // 이미 존재하는 경우 업데이트
+        if (contactInfo.user.id == user.id) {  // 기존 연락처 정보가 있는 경우
             contactInfo.email = request.email ?: contactInfo.email
             contactInfo.messenger = request.messenger ?: contactInfo.messenger
             contactInfo.message = request.message ?: contactInfo.message
             contactInfoRepository.save(contactInfo)
         }
 
-        // 대화의 연락처 교환 상태 업데이트
-        if (conversation.contactExchangeStatus != ContactExchangeStatus.APPROVED) {
-            conversation.contactExchangeStatus =
-                if (conversation.contactExchangeStatus == ContactExchangeStatus.RECEIVED)
-                    ContactExchangeStatus.APPROVED
-                else
-                    ContactExchangeStatus.REQUESTED
-            conversation.userContactShared = true
-        } else {
-            conversation.contactExchangeStatus =
-                if (conversation.contactExchangeStatus == ContactExchangeStatus.REQUESTED)
-                    ContactExchangeStatus.APPROVED
-                else
-                    ContactExchangeStatus.RECEIVED
-            conversation.partnerContactShared = true
-        }
+        // 상대방 참조 (알림 전송용)
+        val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
 
-        // 상대방에게 알림 생성
-        if (conversation.contactExchangeStatus != ContactExchangeStatus.APPROVED) {
-            val notification = Notification(
-                user = partner,
-                title = "연락처 교환 요청",
-                content = "${user.nickname}님이 연락처 교환을 요청했습니다.",
-                type = NotificationType.CONTACT_EXCHANGE_REQUEST,
-                referenceId = conversation.id
-            )
-            notificationRepository.save(notification)
-
-            // FCM 알림 전송
-            if (partner.fcmToken != null) {
-                val title = "연락처 교환 요청"
-                val body = "${user.nickname}님이 연락처 교환을 요청했습니다."
-                val data = mapOf(
-                    "notificationType" to "CONTACT_EXCHANGE_REQUEST",
-                    "conversationId" to conversation.id.toString()
+        // 상태 업데이트 로직
+        when (conversation.contactExchangeStatus) {
+            null, ContactExchangeStatus.ELIGIBLE, ContactExchangeStatus.REJECTED -> {
+                // 첫 요청 상태로 변경
+                conversation.contactExchangeStatus = ContactExchangeStatus.REQUESTED
+                conversation.requesterId = user.id
+                
+                // 요청자의 연락처 공유 상태 업데이트
+                updateContactShared(conversation, user.id, true)
+                
+                // 상대방에게 알림 전송
+                sendNotification(
+                    partner, 
+                    user, 
+                    "연락처 교환 요청", 
+                    "${user.nickname}님이 연락처 교환을 요청했습니다.", 
+                    NotificationType.CONTACT_EXCHANGE_REQUEST,
+                    conversation.id
                 )
-                fcmService.sendPushNotification(partner.fcmToken!!, title, body, data)
-                println("연락처 교환 요청 FCM 알림 전송: ${partner.getEmail()}")
             }
-        } else {
-            val notification = Notification(
-                user = partner,
-                title = "연락처 교환 승인",
-                content = "${user.nickname}님과 연락처 교환이 완료되었습니다.",
-                type = NotificationType.CONTACT_EXCHANGE_APPROVED,
-                referenceId = conversation.id
-            )
-            notificationRepository.save(notification)
-
-            // FCM 알림 전송
-            if (partner.fcmToken != null) {
-                val title = "연락처 교환 완료"
-                val body = "${user.nickname}님과 연락처 교환이 완료되었습니다."
-                val data = mapOf(
-                    "notificationType" to "CONTACT_EXCHANGE_APPROVED",
-                    "conversationId" to conversation.id.toString()
-                )
-                fcmService.sendPushNotification(partner.fcmToken!!, title, body, data)
-                println("연락처 교환 완료 FCM 알림 전송: ${partner.getEmail()}")
+            
+            ContactExchangeStatus.REQUESTED -> {
+                if (conversation.requesterId == user.id) {
+                    // 이미 자신이 요청한 경우
+                    throw IllegalStateException("이미 연락처 교환을 요청했습니다.")
+                } else {
+                    // 상대방이 요청한 것을 수락하는 경우
+                    conversation.contactExchangeStatus = ContactExchangeStatus.APPROVED
+                    
+                    // 수락자(현재 사용자)의 연락처 공유 상태 업데이트
+                    updateContactShared(conversation, user.id, true)
+                    
+                    // 상호 알림 전송
+                    val requester = userRepository.findById(conversation.requesterId!!)
+                        .orElseThrow { NotFoundException("요청자를 찾을 수 없습니다.") }
+                    
+                    // 요청자에게 알림
+                    sendNotification(
+                        requester,
+                        user,
+                        "연락처 교환 완료",
+                        "${user.nickname}님이 연락처 교환 요청을 수락했습니다.",
+                        NotificationType.CONTACT_EXCHANGE_APPROVED,
+                        conversation.id
+                    )
+                    
+                    // 수락자(자신)에게도 알림
+                    sendNotification(
+                        user,
+                        requester,
+                        "연락처 교환 완료",
+                        "${requester.nickname}님과의 연락처 교환이 완료되었습니다.",
+                        NotificationType.CONTACT_EXCHANGE_APPROVED,
+                        conversation.id
+                    )
+                }
+            }
+            
+            ContactExchangeStatus.APPROVED -> {
+                throw IllegalStateException("이미 연락처 교환이 완료되었습니다.")
+            }
+            
+            ContactExchangeStatus.NOT_ELIGIBLE -> {
+                throw ForbiddenException("연락처 교환 조건을 만족하지 못했습니다.")
+            }
+            
+            else -> { // RECEIVED 또는 나중에 추가될 수 있는 상태 처리
+                throw IllegalStateException("처리할 수 없는 상태입니다: ${conversation.contactExchangeStatus}")
             }
         }
-
+        
+        conversationRepository.save(conversation)
+        
         return ContactExchangeStatusResponse(
             conversationId = conversation.id,
-            status = conversation.contactExchangeStatus
+            requesterId = conversation.requesterId,
+            status = conversation.contactExchangeStatus ?: ContactExchangeStatus.ELIGIBLE
         )
+    }
+    
+    /**
+     * 사용자 ID에 따라 연락처 공유 상태를 업데이트하는 헬퍼 메소드
+     */
+    private fun updateContactShared(conversation: Conversation, userId: Long, shared: Boolean) {
+        if (conversation.user.id == userId) {
+            conversation.userContactShared = shared
+        } else if (conversation.partner.id == userId) {
+            conversation.partnerContactShared = shared
+        }
+    }
+    
+    /**
+     * 알림 생성 및 FCM 전송을 처리하는 헬퍼 메소드
+     */
+    private fun sendNotification(
+        receiver: User,
+        sender: User,
+        title: String,
+        content: String,
+        type: NotificationType,
+        referenceId: Long
+    ) {
+        // DB에 알림 저장
+        val notification = Notification(
+            user = receiver,
+            title = title,
+            content = content,
+            type = type,
+            referenceId = referenceId
+        )
+        notificationRepository.save(notification)
+        
+        // FCM 알림 전송
+        if (receiver.fcmToken != null) {
+            val data = mapOf(
+                "notificationType" to type.name,
+                "conversationId" to referenceId.toString()
+            )
+            fcmService.sendPushNotification(receiver.fcmToken!!, title, content, data)
+            println("${type.name} FCM 알림 전송: ${receiver.getEmail()}")
+        }
     }
 
     @Transactional
@@ -219,12 +283,8 @@ class ConversationService(
 
         val userIsConversationInitiator = conversation.user.id == user.id
         val partner = if (userIsConversationInitiator) conversation.partner else conversation.user
-
-        // 현재 상태 확인
         val currentStatus = conversation.contactExchangeStatus
-        if ((userIsConversationInitiator && currentStatus != ContactExchangeStatus.RECEIVED) ||
-            (!userIsConversationInitiator && currentStatus != ContactExchangeStatus.REQUESTED)
-        ) {
+        if (currentStatus != ContactExchangeStatus.REQUESTED) {
             throw ForbiddenException("처리할 연락처 교환 요청이 없습니다")
         }
 
@@ -313,6 +373,7 @@ class ConversationService(
 
         return ContactExchangeStatusResponse(
             conversationId = conversation.id,
+            requesterId = conversation.requesterId,
             status = conversation.contactExchangeStatus
         )
     }
@@ -461,9 +522,6 @@ class ConversationService(
             }
         }
 
-
-
-
         return BlockResponse(
             conversationId = conversation.id,
             isBlocked = false,
@@ -473,16 +531,18 @@ class ConversationService(
 
     // 헬퍼 메서드
     private fun getContactExchangeStatusForUser(conversation: Conversation, userId: Long): ContactExchangeStatus {
-        return when (conversation.contactExchangeStatus) {
-            ContactExchangeStatus.REQUESTED -> {
-                if (conversation.user.id == userId) ContactExchangeStatus.REQUESTED else ContactExchangeStatus.RECEIVED
-            }
-
-            ContactExchangeStatus.RECEIVED -> {
-                if (conversation.user.id == userId) ContactExchangeStatus.RECEIVED else ContactExchangeStatus.REQUESTED
-            }
-
-            else -> conversation.contactExchangeStatus
+        // 저장된 status가 REQUESTED 일 때, requesterId와 userId를 비교하여 클라이언트가 해석하도록 유도.
+        // 이 메소드 자체는 DB의 상태를 그대로 반환하거나, 혹은 클라이언트에게 더 명확한 상태를 제공하기 위해 
+        // DTO 전용 상태(Enum이 아닌 String 등)를 반환할 수도 있으나, 현재는 DB 상태를 반환.
+        return if (conversation.contactExchangeStatus == ContactExchangeStatus.REQUESTED) {
+            // 만약 클라이언트에서 REQUESTED와 RECEIVED를 구분해야 한다면,
+            // 이 함수 대신 DTO에 requesterId를 포함시키고 클라이언트에서 직접 판단하도록 하는 것이
+            // Enum에서 RECEIVED를 제거한 현재 상황에 더 적합합니다.
+            // 여기서는 일단 DB의 상태를 그대로 반환합니다.
+            // 혹은, 이 함수를 호출하는 곳에서 직접 로직을 처리하도록 변경하는 것이 좋습니다.
+            conversation.contactExchangeStatus
+        } else {
+            conversation.contactExchangeStatus
         }
     }
 
@@ -490,7 +550,6 @@ class ConversationService(
         val user = userRepository.findById(userId).orElse(null)
         return user?.countryCode ?: "Unknown"
     }
-
 
     private fun getOccupationFromLetter(userId: Long, conversationId: Long): String {
         val user = userRepository.findById(userId).orElse(null)
@@ -518,6 +577,7 @@ class ConversationService(
             lastLetterDate = lastLetter?.createdAt ?: LocalDateTime.now(),
             exchangeCount = conversation.exchangeCount,
             contactExchangeStatus = getContactExchangeStatusForUser(conversation, user.id),
+            requesterId = conversation.requesterId,
             isBlocked = conversation.isBlocked
         )
         return response
@@ -591,6 +651,7 @@ class ConversationService(
             },
             exchangeCount = conversation.exchangeCount,
             contactExchangeStatus = getContactExchangeStatusForUser(conversation, user.id),
+            requesterId = conversation.requesterId,
             isBlocked = conversation.isBlocked
         )
     }

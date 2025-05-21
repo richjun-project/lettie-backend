@@ -19,6 +19,7 @@ data class ConversationResponse(
     val lastLetterDate: LocalDateTime,
     val exchangeCount: Int,
     val contactExchangeStatus: ContactExchangeStatus,
+    val requesterId: Long?,
     val isBlocked: Boolean
 )
 
@@ -35,6 +36,7 @@ data class ConversationDetailResponse(
     val letters: List<ConversationLetterResponse>,
     val exchangeCount: Int,
     val contactExchangeStatus: ContactExchangeStatus,
+    val requesterId: Long?,
     val isBlocked: Boolean
 )
 
@@ -70,6 +72,7 @@ data class ContactExchangeResponse(
 // 연락처 교환 상태 응답 DTO
 data class ContactExchangeStatusResponse(
     val conversationId: Long,
+    val requesterId: Long?,
     val status: ContactExchangeStatus
 )
 
@@ -109,7 +112,7 @@ enum class BlockReasonType {
 data class BlockReasonRequest(
     @field:NotNull(message = "차단 사유 유형은 필수입니다")
     val reasonType: BlockReasonType,
-    
+
     @field:NotBlank(message = "상세 사유는 필수입니다")
     val detailReason: String
 )
@@ -129,7 +132,7 @@ enum class ReportReasonType {
 data class ReportReasonRequest(
     @field:NotNull(message = "신고 사유 유형은 필수입니다")
     val reasonType: ReportReasonType,
-    
+
     @field:NotBlank(message = "상세 사유는 필수입니다")
     val detailReason: String
 )
@@ -146,7 +149,7 @@ data class ReportUserRequest(
     val userId: Long,
     @field:NotNull(message = "신고 사유 유형은 필수입니다")
     val reasonType: ReportReasonType,
-    
+
     @field:NotBlank(message = "상세 사유는 필수입니다")
     val detailReason: String
 ) 

@@ -22,10 +22,10 @@ class Conversation(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "partner_id")
     val partner: User,
-    
+
     @Column(nullable = false)
     var exchangeCount: Int = 0,
-    
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     var contactExchangeStatus: ContactExchangeStatus = ContactExchangeStatus.NOT_ELIGIBLE,
@@ -37,14 +37,17 @@ class Conversation(
     var partnerContactShared: Boolean = false,
 
     @Column
+    var requesterId: Long? = null,
+
+    @Column
     var isBlocked: Boolean = false,
-    
+
     @Column
     var blockedBy: Long? = null,
-    
+
     @Column(nullable = false)
     var isDeleted: Boolean = false,
-    
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     val createdAt: LocalDateTime = LocalDateTime.now(),
@@ -57,8 +60,7 @@ class Conversation(
 enum class ContactExchangeStatus {
     NOT_ELIGIBLE,  // 아직 5번의 교환이 이루어지지 않음
     ELIGIBLE,      // 교환 가능하지만 아직 요청하지 않음
-    REQUESTED,     // 요청됨 (user -> partner)
-    RECEIVED,      // 요청받음 (partner -> user)
+    REQUESTED,     // 요청됨
     APPROVED,       // 서로 승인됨
     REJECTED,       // 서로 거절됨
 }
