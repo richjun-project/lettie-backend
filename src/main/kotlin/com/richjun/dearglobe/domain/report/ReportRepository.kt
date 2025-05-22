@@ -1,6 +1,6 @@
 package com.richjun.dearglobe.domain.report
 
-import com.richjun.dearglobe.domain.conversation.dto.ReportReasonType
+import com.richjun.dearglobe.domain.report.ReportReasonType
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime

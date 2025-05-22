@@ -1,6 +1,6 @@
 package com.richjun.dearglobe.domain.report
 
-import com.richjun.dearglobe.domain.conversation.dto.ReportReasonType
+import com.richjun.dearglobe.domain.report.ReportReasonType
 import com.richjun.dearglobe.domain.user.UserRepository
 import com.richjun.dearglobe.global.exception.BadRequestException
 import com.richjun.dearglobe.global.exception.ErrorCode
@@ -84,12 +84,12 @@ class ReportService(
     }
     
     @Transactional
-    fun updateReportStatus(reportId: Long, status: ReportStatus, reviewNote: String?): ReportResponse {
+    fun updateReportStatus(reportId: Long, status: ReportStatus): ReportResponse {
         val report = reportRepository.findById(reportId)
-            .orElseThrow { NotFoundException("신고 내역을 찾을 수 없습니다", ErrorCode.REPORT_NOT_FOUND) }
-        
+            .orElseThrow { NotFoundException("신고를 찾을 수 없습니다", ErrorCode.INVALID_REQUEST) }
+            
         report.status = status
-        report.reviewNote = reviewNote
+        report.updatedAt = java.time.LocalDateTime.now()
         
         val updatedReport = reportRepository.save(report)
         
@@ -100,15 +100,14 @@ class ReportService(
             reasonType = updatedReport.reasonType,
             detailReason = updatedReport.detailReason,
             status = updatedReport.status,
-            createdAt = updatedReport.createdAt,
-            reviewNote = updatedReport.reviewNote
+            createdAt = updatedReport.createdAt
         )
     }
     
     @Transactional(readOnly = true)
     fun getReportedUserIds(userId: Long): List<Long> {
-        return reportRepository.findByReporterIdOrderByCreatedAtDesc(userId)
-            .map { it.reportedUser.id }
+        val reports = reportRepository.findByReporterIdAndReportedUserId(userId, userId)
+        return reports.map { it.reportedUser.id }
     }
 }
 
@@ -119,6 +118,5 @@ data class ReportResponse(
     val reasonType: ReportReasonType,
     val detailReason: String,
     val status: ReportStatus,
-    val createdAt: LocalDateTime,
-    val reviewNote: String? = null
+    val createdAt: LocalDateTime
 ) 

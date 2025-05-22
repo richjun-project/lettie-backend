@@ -1,4 +1,4 @@
-package com.richjun.dearglobe.domain.user
+package com.richjun.dearglobe.domain.block
 
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository

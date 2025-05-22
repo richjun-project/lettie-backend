@@ -16,7 +16,6 @@ enum class ErrorCode(
     DUPLICATE_EMAIL("USER_002", "이미 존재하는 이메일입니다."),
     DUPLICATE_PHONE_NUMBER("USER_003", "이미 존재하는 전화번호입니다."),
 
-
     // 편지 관련 에러
     LETTER_NOT_FOUND("LETTER_001", "편지를 찾을 수 없습니다."),
 
@@ -37,4 +36,6 @@ enum class ErrorCode(
     INVALID_TYPE_VALUE("COMMON_003", "잘못된 타입의 값입니다."),
     MISSING_REQUEST_PARAMETER("COMMON_004", "필수 파라미터가 누락되었습니다."),
 
+    // 차단 관련 에러
+    DUPLICATE_BLOCK("B001", "이미 차단한 사용자입니다.")
 } 

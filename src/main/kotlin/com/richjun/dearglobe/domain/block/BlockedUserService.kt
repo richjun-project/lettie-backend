@@ -1,12 +1,12 @@
-package com.richjun.dearglobe.domain.user
+package com.richjun.dearglobe.domain.user.block
 
-import com.richjun.dearglobe.domain.conversation.dto.BlockReasonType
-import com.richjun.dearglobe.domain.conversation.dto.ReportReasonType
-import com.richjun.dearglobe.domain.conversation.dto.ReportUserRequest
 import com.richjun.dearglobe.domain.report.Report
 import com.richjun.dearglobe.domain.report.ReportRepository
 import com.richjun.dearglobe.domain.report.ReportResponse
-import com.richjun.dearglobe.domain.report.ReportStatus
+import com.richjun.dearglobe.domain.report.ReportUserRequest
+import com.richjun.dearglobe.domain.block.BlockedUser
+import com.richjun.dearglobe.domain.block.BlockedUserRepository
+import com.richjun.dearglobe.domain.user.UserRepository
 import com.richjun.dearglobe.global.exception.BadRequestException
 import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.NotFoundException
@@ -24,7 +24,7 @@ class BlockedUserService(
     @Transactional(readOnly = true)
     fun getBlockedUsers(email: String): List<BlockedUserResponse> {
         val user = userRepository.findByEmail(email)
-            ?: throw NotFoundException("사용자를 찾을 수 없습니다")
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
             
         val blockedUsers = blockedUserRepository.findByUserIdOrderByCreatedAtDesc(user.id)
         
@@ -42,11 +42,17 @@ class BlockedUserService(
     }
     
     @Transactional
-    fun unblockUser(email: String, blockedUserId: Long) {
+    fun unblockUser(email: String, blockedUserId: Long): BlockResponse {
         val user = userRepository.findByEmail(email)
-            ?: throw NotFoundException("사용자를 찾을 수 없습니다")
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
             
         blockedUserRepository.deleteByUserIdAndBlockedUserId(user.id, blockedUserId)
+        
+        return BlockResponse(
+            conversationId = 0, // 대화 ID는 여기서 사용하지 않음
+            isBlocked = false,
+            message = "사용자 차단이 해제되었습니다"
+        )
     }
     
     @Transactional(readOnly = true)
@@ -107,14 +113,41 @@ class BlockedUserService(
         return blockedUserRepository.findByUserIdOrderByCreatedAtDesc(userId)
             .map { it.blockedUser.id }
     }
-}
 
-data class BlockedUserResponse(
-    val id: Long,
-    val userId: Long,
-    val nickname: String,
-    val profileImageUrl: String?,
-    val reasonType: BlockReasonType?,
-    val reason: String?,
-    val blockedAt: java.time.LocalDateTime
-) 
+    @Transactional
+    fun blockUser(email: String, request: BlockUserRequest): BlockResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+            
+        val blockedUser = userRepository.findById(request.userId)
+            .orElseThrow { NotFoundException("차단할 사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND) }
+            
+        // 자기 자신을 차단하는 경우 방지
+        if (user.id == blockedUser.id) {
+            throw BadRequestException("자기 자신을 차단할 수 없습니다", ErrorCode.INVALID_REQUEST)
+        }
+        
+        // 이미 차단한 사용자인지 확인
+        if (isUserBlocked(user.id, blockedUser.id)) {
+            throw BadRequestException("이미 차단한 사용자입니다", ErrorCode.DUPLICATE_BLOCK)
+        }
+        
+        // 차단 목록에 추가
+        val blockedUserEntity = BlockedUser(
+            user = user,
+            blockedUser = blockedUser,
+            reasonType = request.blockReason.reasonType,
+            reason = request.blockReason.detailReason
+        )
+        blockedUserRepository.save(blockedUserEntity)
+        
+        // 콘솔에 로깅
+        println("사용자 차단: 사용자 ${user.id}가 사용자 ${blockedUser.id}를 차단했습니다")
+        
+        return BlockResponse(
+            conversationId = 0, // 대화 ID는 여기서 사용하지 않음
+            isBlocked = true,
+            message = "사용자가 차단되었습니다"
+        )
+    }
+} 

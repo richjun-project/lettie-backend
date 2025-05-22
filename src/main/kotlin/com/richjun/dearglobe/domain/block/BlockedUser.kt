@@ -1,8 +1,8 @@
-package com.richjun.dearglobe.domain.user
+package com.richjun.dearglobe.domain.block
 
-import com.richjun.dearglobe.domain.conversation.dto.BlockReasonType
+import com.richjun.dearglobe.domain.user.User
+import com.richjun.dearglobe.domain.user.block.BlockReasonType
 import jakarta.persistence.*
-import org.hibernate.annotations.CreationTimestamp
 import java.time.LocalDateTime
 
 @Entity
@@ -22,12 +22,14 @@ class BlockedUser(
 
     @Enumerated(EnumType.STRING)
     @Column(name = "reason_type")
-    var reasonType: BlockReasonType? = null,
+    val reasonType: BlockReasonType? = null,
 
-    @Column
-    var reason: String? = null,
+    @Column(name = "reason")
+    val reason: String? = null,
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    val createdAt: LocalDateTime = LocalDateTime.now()
+    @Column(name = "created_at")
+    val createdAt: LocalDateTime = LocalDateTime.now(),
+
+    @Column(name = "updated_at")
+    val updatedAt: LocalDateTime = LocalDateTime.now()
 ) 

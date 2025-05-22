@@ -23,6 +23,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.context.ActiveProfiles
+import com.richjun.dearglobe.domain.conversation.block.BlockConversationRequest
+import com.richjun.dearglobe.domain.user.block.BlockReasonRequest
+import com.richjun.dearglobe.domain.user.block.BlockReasonType
 
 @SpringBootTest
 @AutoConfigureMockMvc

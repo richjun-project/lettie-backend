@@ -59,15 +59,6 @@ data class InterestResponse(
     val interests: List<String>
 )
 
-data class BlockedUserResponse(
-    val id: Long,
-    val userId: Long,
-    val nickname: String,
-    val profileImageUrl: String?,
-    val reason: String?,
-    val blockedAt: LocalDateTime
-)
-
 data class NotificationSettingsResponse(
     val isEnabled: Boolean
 )

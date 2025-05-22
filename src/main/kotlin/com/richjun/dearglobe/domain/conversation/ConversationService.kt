@@ -1,5 +1,6 @@
 package com.richjun.dearglobe.domain.conversation
 
+import com.richjun.dearglobe.domain.block.BlockedUser
 import com.richjun.dearglobe.domain.conversation.dto.*
 import com.richjun.dearglobe.domain.letter.LetterRepository
 import com.richjun.dearglobe.domain.notification.Notification
@@ -15,6 +16,10 @@ import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
+import com.richjun.dearglobe.domain.block.BlockedUserRepository
+import com.richjun.dearglobe.domain.user.block.BlockedUserService
+import com.richjun.dearglobe.domain.user.block.BlockResponse
+import com.richjun.dearglobe.domain.conversation.block.BlockConversationRequest
 
 @Service
 class ConversationService(
@@ -719,5 +724,56 @@ class ConversationService(
         }
 
         conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
+    }
+
+    /**
+     * 대화를 차단 상태로 표시 (UI 표시용)
+     */
+    @Transactional
+    fun markConversationAsBlocked(email: String, conversationId: Long): BlockResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다")
+            
+        val conversation = conversationRepository.findByIdAndUserId(conversationId, user.id)
+            ?: throw NotFoundException("대화를 찾을 수 없습니다")
+            
+        // 대화를 차단 상태로 변경
+        conversation.isBlocked = true
+        conversation.blockedBy = user.id
+        conversationRepository.save(conversation)
+        
+        return BlockResponse(
+            conversationId = conversation.id,
+            isBlocked = true,
+            message = "대화가 차단되었습니다"
+        )
+    }
+    
+    /**
+     * 대화의 차단 상태 해제 (UI 표시용)
+     */
+    @Transactional
+    fun markConversationAsUnblocked(email: String, conversationId: Long): BlockResponse {
+        val user = userRepository.findByEmail(email)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다")
+            
+        val conversation = conversationRepository.findByIdAndUserId(conversationId, user.id)
+            ?: throw NotFoundException("대화를 찾을 수 없습니다")
+            
+        // 차단된 대화가 아니거나 차단한 사용자가 아닌 경우 예외 처리
+        if (!conversation.isBlocked || conversation.blockedBy != user.id) {
+            throw ForbiddenException("차단된 대화가 아니거나 차단한 사용자가 아닙니다")
+        }
+        
+        // 대화의 차단 상태 해제
+        conversation.isBlocked = false
+        conversation.blockedBy = null
+        conversationRepository.save(conversation)
+        
+        return BlockResponse(
+            conversationId = conversation.id,
+            isBlocked = false,
+            message = "차단이 해제되었습니다"
+        )
     }
 } 

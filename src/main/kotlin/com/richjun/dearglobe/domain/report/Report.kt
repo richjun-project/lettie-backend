@@ -1,10 +1,8 @@
 package com.richjun.dearglobe.domain.report
 
-import com.richjun.dearglobe.domain.conversation.dto.ReportReasonType
+import com.richjun.dearglobe.domain.report.ReportReasonType
 import com.richjun.dearglobe.domain.user.User
 import jakarta.persistence.*
-import org.hibernate.annotations.CreationTimestamp
-import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
 
 @Entity
@@ -23,24 +21,20 @@ class Report(
     val reportedUser: User,
     
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "reason_type")
     val reasonType: ReportReasonType,
     
-    @Column(nullable = false)
+    @Column(name = "detail_reason")
     val detailReason: String,
     
-    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
     var status: ReportStatus = ReportStatus.PENDING,
     
-    @Column
-    var reviewNote: String? = null,
-    
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
+    @Column(name = "created_at")
     val createdAt: LocalDateTime = LocalDateTime.now(),
 
-    @UpdateTimestamp
-    @Column(nullable = false)
+    @Column(name = "updated_at")
     var updatedAt: LocalDateTime = LocalDateTime.now()
 )
 

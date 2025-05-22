@@ -9,6 +9,7 @@ import com.richjun.dearglobe.domain.notification.NotificationRepository
 import com.richjun.dearglobe.domain.notification.NotificationType
 import com.richjun.dearglobe.domain.report.ReportService
 import com.richjun.dearglobe.domain.user.*
+import com.richjun.dearglobe.domain.user.block.BlockedUserService
 import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
