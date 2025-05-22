@@ -68,15 +68,11 @@ data class BlockedUserResponse(
 )
 
 data class NotificationSettingsResponse(
-    val newLetterNotification: Boolean,
-    val contactExchangeNotification: Boolean,
-    val systemNotification: Boolean
+    val isEnabled: Boolean
 )
 
 data class NotificationSettingsUpdateRequest(
-    val newLetterNotification: Boolean,
-    val contactExchangeNotification: Boolean,
-    val systemNotification: Boolean
+    val isEnabled : Boolean,
 )
 
 data class LanguageSettingsResponse(

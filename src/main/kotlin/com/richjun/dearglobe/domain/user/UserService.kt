@@ -131,9 +131,7 @@ class UserService(
             ?: throw UserNotFoundException()
 
         return NotificationSettingsResponse(
-            newLetterNotification = user.isNotificationEnabled,
-            contactExchangeNotification = user.isNotificationEnabled,
-            systemNotification = user.isNotificationEnabled
+            isEnabled = user.isNotificationEnabled,
         )
     }
 
@@ -145,16 +143,11 @@ class UserService(
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
 
-        // 모든 알림 설정이 동일한 값을 가지도록 함
-        val isEnabled =
-            request.newLetterNotification && request.contactExchangeNotification && request.systemNotification
-        user.isNotificationEnabled = isEnabled
+        user.isNotificationEnabled = request.isEnabled
         userRepository.save(user)
 
         return NotificationSettingsResponse(
-            newLetterNotification = isEnabled,
-            contactExchangeNotification = isEnabled,
-            systemNotification = isEnabled
+            isEnabled = request.isEnabled,
         )
     }
 
