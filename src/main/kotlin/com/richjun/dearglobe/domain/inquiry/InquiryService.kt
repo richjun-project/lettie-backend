@@ -21,8 +21,12 @@ class InquiryService(
     }
 
     @Transactional(readOnly = true)
-    fun getInquiriesByUser(userId: Long, pageable: Pageable): Page<InquiryResponse> {
-        return inquiryRepository.findByUserIdAndIsDeletedFalseOrderByCreatedAtDesc(userId, pageable)
+    fun getInquiriesByUser(userEmail: String, pageable: Pageable): Page<InquiryResponse> {
+
+        val user = userRepository.findByEmail(userEmail)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다: 이메일 $userEmail")
+
+        return inquiryRepository.findByUserIdAndIsDeletedFalseOrderByCreatedAtDesc(user.id, pageable)
             .map { it.toResponse() }
     }
 
@@ -39,9 +43,9 @@ class InquiryService(
     }
 
     @Transactional
-    fun createInquiry(userId: Long, request: CreateInquiryRequest): InquiryResponse {
-        val user = userRepository.findById(userId)
-            .orElseThrow { NotFoundException("사용자를 찾을 수 없습니다: ID $userId") }
+    fun createInquiry(userEmail: String, request: CreateInquiryRequest): InquiryResponse {
+        val user = userRepository.findByEmail(userEmail)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다: 이메일 $userEmail")
 
         val inquiry = Inquiry(
             user = user,
@@ -55,11 +59,14 @@ class InquiryService(
     }
 
     @Transactional
-    fun updateInquiry(userId: Long, inquiryId: Long, request: UpdateInquiryRequest): InquiryResponse {
+    fun updateInquiry(userEmail: String, inquiryId: Long, request: UpdateInquiryRequest): InquiryResponse {
         val inquiry = inquiryRepository.findById(inquiryId)
             .orElseThrow { NotFoundException("문의를 찾을 수 없습니다: ID $inquiryId") }
 
-        if (inquiry.user.id != userId) {
+        val user = userRepository.findByEmail(userEmail)
+            ?: throw NotFoundException("사용자를 찾을 수 없습니다: 이메일 $userEmail")
+
+        if (inquiry.user.id != user.id) {
             throw IllegalStateException("다른 사용자의 문의를 수정할 수 없습니다")
         }
 
@@ -111,4 +118,12 @@ class InquiryService(
         createdAt = createdAt,
         updatedAt = updatedAt
     )
+
+    fun getInquiry(id: Long, email: String): InquiryResponse? {
+
+        val inquiry = inquiryRepository.findById(id)
+            .orElseThrow { NotFoundException("문의사항을 찾을 수 없습니다: ID $id") }
+
+        return inquiry.toResponse()
+    }
 } 

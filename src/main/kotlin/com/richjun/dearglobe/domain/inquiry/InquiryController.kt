@@ -1,6 +1,7 @@
 package com.richjun.dearglobe.domain.inquiry
 
 import com.richjun.dearglobe.domain.inquiry.dto.*
+import com.richjun.dearglobe.domain.user.CustomUserDetails
 import jakarta.validation.Valid
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -30,33 +31,38 @@ class InquiryController(
         )
     }
 
+    @GetMapping("/{id}")
+    fun getInquiry(
+        @PathVariable id: Long,
+        @AuthenticationPrincipal userDetails: CustomUserDetails
+    ): ResponseEntity<InquiryResponse> {
+        return ResponseEntity.ok(inquiryService.getInquiry(id, userDetails.getEmail()))
+    }
+
     @GetMapping("/my")
     fun getMyInquiries(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         pageable: Pageable
     ): ResponseEntity<Page<InquiryResponse>> {
-        val userId = userDetails.username.toLong()
-        return ResponseEntity.ok(inquiryService.getInquiriesByUser(userId, pageable))
+        return ResponseEntity.ok(inquiryService.getInquiriesByUser(userDetails.getEmail(), pageable))
     }
 
     @PostMapping
     fun createInquiry(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: CreateInquiryRequest
     ): ResponseEntity<InquiryResponse> {
-        val userId = userDetails.username.toLong()
-        val createdInquiry = inquiryService.createInquiry(userId, request)
+        val createdInquiry = inquiryService.createInquiry(userDetails.getEmail(), request)
         return ResponseEntity.status(HttpStatus.CREATED).body(createdInquiry)
     }
 
     @PutMapping("/{id}")
     fun updateInquiry(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable id: Long,
         @Valid @RequestBody request: UpdateInquiryRequest
     ): ResponseEntity<InquiryResponse> {
-        val userId = userDetails.username.toLong()
-        return ResponseEntity.ok(inquiryService.updateInquiry(userId, id, request))
+        return ResponseEntity.ok(inquiryService.updateInquiry(userDetails.getEmail(), id, request))
     }
 
     @PostMapping("/{id}/answer")
@@ -69,7 +75,7 @@ class InquiryController(
 
     @DeleteMapping("/{id}")
     fun deleteInquiry(
-        @AuthenticationPrincipal userDetails: UserDetails,
+        @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable id: Long
     ): ResponseEntity<Void> {
         val userId = userDetails.username.toLong()
