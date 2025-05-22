@@ -16,6 +16,7 @@ data class ProfileResponse(
     val interests: List<String>,
     val characters: List<String>,
     val profileImageUrl: String?,
+    val isNotificationEnabled: Boolean,
 )
 
 data class ProfileCreateStatusResponse(

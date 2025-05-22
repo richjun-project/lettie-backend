@@ -51,24 +51,5 @@ class FaqService(
         )
     }
 
-    @Transactional
-    fun submitInquiry(request: InquiryRequest): InquiryResponse {
-        // 실제 구현에서는 이메일 발송 또는 DB에 저장하는 로직 구현
-        // 여기서는 간단히 성공 응답만 반환
-        return InquiryResponse(
-            success = true,
-            inquiryId = "INQ-" + System.currentTimeMillis().toString()
-        )
-    }
 
-    @Transactional(readOnly = true)
-    fun getAppVersion(): AppVersionResponse {
-        // 실제 구현에서는 DB나 설정에서 버전 정보를 가져오는 로직 구현
-        return AppVersionResponse(
-            version = "1.0.0",
-            buildNumber = "100",
-            minRequiredVersion = "1.0.0",
-            hasUpdate = false
-        )
-    }
 } 

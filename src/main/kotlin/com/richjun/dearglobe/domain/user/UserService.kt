@@ -92,6 +92,7 @@ class UserService(
             interests = user.interests.toList(),
             characters = user.characters.toList(),
             profileImageUrl = user.profileImageUrl,
+            isNotificationEnabled = user.isNotificationEnabled
         )
     }
 
@@ -99,10 +100,6 @@ class UserService(
     fun getProfile(email: String): ProfileResponse {
         val user = userRepository.findByEmail(email)
             ?: throw UserNotFoundException()
-
-        // 젬 카운트는 실제 서비스에서는 GemService에서 가져와야 함
-        // 여기서는 임시로 0 설정
-        val gemCount = gemService.getGemBalance(email).gems
 
         return ProfileResponse(
             id = user.id,
@@ -115,6 +112,7 @@ class UserService(
             interests = user.interests.toList(),
             characters = user.characters.toList(),
             profileImageUrl = user.profileImageUrl,
+            isNotificationEnabled = user.isNotificationEnabled
         )
     }
 

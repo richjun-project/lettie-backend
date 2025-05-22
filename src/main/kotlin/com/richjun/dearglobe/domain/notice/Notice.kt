@@ -6,12 +6,22 @@ import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
 
 @Entity
+@Table(name = "notices")
 class Notice(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,
+    
     var title: String,
+    
+    @Column(columnDefinition = "TEXT")
     var content: String,
+    
+    @Enumerated(EnumType.STRING)
+    var category: NoticeCategory = NoticeCategory.ANNOUNCEMENT,
+    
+    var isImportant: Boolean = false,
+    
     var isActive: Boolean = true,
 
     @CreationTimestamp
