@@ -10,6 +10,8 @@ import com.richjun.dearglobe.domain.auth.dto.ResetPasswordRequest
 import com.richjun.dearglobe.domain.auth.dto.ResetPasswordResponse
 import com.richjun.dearglobe.domain.auth.dto.ChangePasswordRequest
 import com.richjun.dearglobe.domain.auth.dto.ChangePasswordResponse
+import com.richjun.dearglobe.domain.auth.dto.VerifyTokenRequest
+import com.richjun.dearglobe.domain.auth.dto.VerifyTokenResponse
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -56,5 +58,10 @@ class AuthController(
         @Valid @RequestBody request: ChangePasswordRequest
     ): ResponseEntity<ChangePasswordResponse> {
         return ResponseEntity.ok(authService.changePassword(userDetails.username, request))
+    }
+
+    @PostMapping("/verify-token")
+    fun verifyToken(@Valid @RequestBody request: VerifyTokenRequest): ResponseEntity<VerifyTokenResponse> {
+        return ResponseEntity.ok(authService.verifyToken(request))
     }
 } 

@@ -112,4 +112,15 @@ data class ChangePasswordRequest(
 
 data class ChangePasswordResponse(
     val message: String = "비밀번호가 성공적으로 변경되었습니다."
+)
+
+data class VerifyTokenRequest(
+    @field:NotBlank(message = "토큰은 필수입니다.")
+    val token: String
+)
+
+data class VerifyTokenResponse(
+    val isValid: Boolean,
+    val email: String? = null,
+    val message: String? = null
 ) 

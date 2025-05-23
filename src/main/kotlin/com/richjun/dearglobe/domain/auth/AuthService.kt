@@ -95,8 +95,6 @@ class AuthService(
         return FindEmailResponse(email, maskedEmail)
     }
 
-
-
     @Transactional
     fun resetPassword(request: ResetPasswordRequest): ResetPasswordResponse {
         val user = userRepository.findByEmail(request.email)
@@ -130,6 +128,39 @@ class AuthService(
         userRepository.save(user)
 
         return ChangePasswordResponse()
+    }
+
+    @Transactional(readOnly = true)
+    fun verifyToken(request: VerifyTokenRequest): VerifyTokenResponse {
+        return try {
+            if (jwtTokenProvider.validateToken(request.token)) {
+                val email = jwtTokenProvider.getEmail(request.token)
+                val user = userRepository.findByEmail(email)
+                
+                if (user != null && !user.isDeleted) {
+                    VerifyTokenResponse(
+                        isValid = true,
+                        email = email,
+                        message = "유효한 토큰입니다."
+                    )
+                } else {
+                    VerifyTokenResponse(
+                        isValid = false,
+                        message = "사용자를 찾을 수 없거나 삭제된 사용자입니다."
+                    )
+                }
+            } else {
+                VerifyTokenResponse(
+                    isValid = false,
+                    message = "유효하지 않은 토큰입니다."
+                )
+            }
+        } catch (e: Exception) {
+            VerifyTokenResponse(
+                isValid = false,
+                message = "토큰 검증 중 오류가 발생했습니다: ${e.message}"
+            )
+        }
     }
 
     private fun generateTemporaryPassword(): String {
