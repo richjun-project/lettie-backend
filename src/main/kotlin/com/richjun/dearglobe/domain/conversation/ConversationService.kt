@@ -641,7 +641,7 @@ class ConversationService(
             id = conversation.id,
             userId = conversation.user.id,
             partnerId = partner.id,
-            partnerName = partner.nickname,
+            partnerName = partner.nickname,d .
             partnerGender = partner.gender?.name?.lowercase() ?: "unknown",
             partnerAge = partner.age,
             partnerCountryCode = getCountryCodeFromLetter(partner.id, conversation.id),
