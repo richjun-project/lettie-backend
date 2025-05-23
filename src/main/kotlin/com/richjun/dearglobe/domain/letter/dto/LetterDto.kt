@@ -9,6 +9,7 @@ import java.time.LocalDateTime
 
 data class LetterResponse(
     val id: Long,
+    val userId: Long,
     val title: String,
     val content: String,
     val from: String,
@@ -27,6 +28,7 @@ data class LetterResponse(
 
 data class LetterDetailResponse(
     val id: Long,
+    val userId: Long,
     val title: String,
     val content: String,
     val from: String,

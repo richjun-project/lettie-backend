@@ -8,6 +8,7 @@ import java.time.LocalDateTime
 // 대화 목록 응답 DTO
 data class ConversationResponse(
     val id: Long,
+    val userId: Long,
     val partnerId: Long,
     val partnerName: String,
     val partnerGender: String,
@@ -26,6 +27,7 @@ data class ConversationResponse(
 // 특정 대화 상세 응답 DTO
 data class ConversationDetailResponse(
     val id: Long,
+    val userId : Long,
     val partnerId: Long,
     val partnerName: String,
     val partnerGender: String,

@@ -89,6 +89,7 @@ class ConversationService(
 
         return ConversationDetailResponse(
             id = conversation.id,
+            userId = conversation.user.id,
             partnerId = partner.id,
             partnerName = partner.nickname,
             partnerGender = partner.gender?.name?.lowercase() ?: "unknown",
@@ -571,6 +572,7 @@ class ConversationService(
 
         val response = ConversationResponse(
             id = conversation.id,
+            userId = conversation.user.id,
             partnerId = partner.id,
             partnerName = partner.nickname,
             partnerGender = partner.gender?.name?.lowercase() ?: "unknown",
@@ -637,6 +639,7 @@ class ConversationService(
         val partner = if (conversation.user.id == user.id) conversation.partner else conversation.user
         return ConversationDetailResponse(
             id = conversation.id,
+            userId = conversation.user.id,
             partnerId = partner.id,
             partnerName = partner.nickname,
             partnerGender = partner.gender?.name?.lowercase() ?: "unknown",

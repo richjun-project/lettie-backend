@@ -238,6 +238,7 @@ class LetterService(
     // Extension functions to convert Letter to DTO
     private fun Letter.toLetterResponse() = LetterResponse(
         id = this.id,
+        userId = this.user.id,
         title = this.title,
         content = this.content,
         from = this.user.nickname,
@@ -256,6 +257,7 @@ class LetterService(
 
     private fun Letter.toLetterResponseWithOpenStatus(isAlreadyOpened: Boolean) = LetterResponse(
         id = this.id,
+        userId = this.user.id,
         title = this.title,
         content = this.content,
         from = this.user.nickname,
@@ -274,6 +276,7 @@ class LetterService(
 
     private fun Letter.toLetterResponseWithStatus(isAlreadyOpened: Boolean, isMyLetter: Boolean) = LetterResponse(
         id = this.id,
+        userId = this.user.id,
         title = this.title,
         content = this.content,
         from = this.user.nickname,
@@ -292,6 +295,7 @@ class LetterService(
 
     private fun Letter.toLetterDetailResponse() = LetterDetailResponse(
         id = this.id,
+        userId = this.user.id,
         title = this.title,
         content = this.content,
         from = this.user.nickname,

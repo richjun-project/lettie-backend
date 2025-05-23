@@ -1,6 +1,5 @@
 package com.richjun.dearglobe.domain.user.block
 
-import com.richjun.dearglobe.domain.conversation.ConversationService
 import com.richjun.dearglobe.domain.report.ReportResponse
 import com.richjun.dearglobe.domain.report.ReportReasonRequest
 import com.richjun.dearglobe.domain.report.ReportUserRequest

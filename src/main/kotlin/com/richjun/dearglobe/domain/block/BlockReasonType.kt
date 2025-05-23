@@ -9,5 +9,6 @@ enum class BlockReasonType {
     SPAM,                    // 스팸
     SCAM,                    // 사기
     HATE_SPEECH,             // 혐오 발언
-    OTHER                    // 기타
+    PERSONAL_INFO,           // 개인정보 유출
+    OTHER              // 기타
 } 

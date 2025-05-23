@@ -72,15 +72,7 @@ class BlockedUserService(
         if (reporter.id == reportedUser.id) {
             throw BadRequestException("자기 자신을 신고할 수 없습니다", ErrorCode.INVALID_REQUEST)
         }
-        
-        // 24시간 내에 동일한 사용자를 신고한 이력이 있는지 확인
-        val oneDayAgo = LocalDateTime.now().minusDays(1)
-        val recentReports = reportRepository.findByReporterIdAndReportedUserId(reporter.id, reportedUser.id)
-            .filter { it.createdAt.isAfter(oneDayAgo) }
-            
-        if (recentReports.isNotEmpty()) {
-            throw BadRequestException("24시간 내에 동일한 사용자에 대한 신고는 한 번만 가능합니다", ErrorCode.DUPLICATE_REPORT)
-        }
+
         
         // 신고 기록 저장
         val report = Report(
