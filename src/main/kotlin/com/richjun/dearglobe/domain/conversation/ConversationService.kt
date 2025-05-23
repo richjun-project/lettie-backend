@@ -332,7 +332,7 @@ class ConversationService(
                 notificationRepository.save(notification)
 
                 // FCM 알림 전송
-                if (partner.fcmToken != null) {
+                if (partner.fcmToken != null && partner.isNotificationEnabled) {
                     val title = "연락처 교환 승인"
                     val body = "${user.nickname}님이 연락처 교환 요청을 수락했습니다."
                     val data = mapOf(
@@ -364,7 +364,7 @@ class ConversationService(
                 notificationRepository.save(notification)
 
                 // FCM 알림 전송
-                if (partner.fcmToken != null) {
+                if (partner.fcmToken != null && partner.isNotificationEnabled) {
                     val title = "연락처 교환 거절"
                     val body = "${user.nickname}님이 연락처 교환 요청을 거절했습니다."
                     val data = mapOf(
@@ -498,7 +498,7 @@ class ConversationService(
                 type = NotificationType.CONVERSATION_DELETED,
                 referenceId = conversation.id
             )
-            if (conversation.user.fcmToken != null) {
+            if (conversation.user.fcmToken != null && user.isNotificationEnabled)  {
                 val title = "대화 삭제"
                 val body = "${user.nickname}님이 대화를 떠났습니다."
                 val data = mapOf(
@@ -517,7 +517,7 @@ class ConversationService(
                 type = NotificationType.CONVERSATION_DELETED,
                 referenceId = conversation.id
             )
-            if (conversation.partner.fcmToken != null) {
+            if (conversation.partner.fcmToken != null && conversation.partner.isNotificationEnabled) {
                 val title = "대화 삭제"
                 val body = "${user.nickname}님이 대화를 떠났습니다."
                 val data = mapOf(
@@ -538,7 +538,7 @@ class ConversationService(
     // 헬퍼 메서드
     private fun getContactExchangeStatusForUser(conversation: Conversation, userId: Long): ContactExchangeStatus {
         // 저장된 status가 REQUESTED 일 때, requesterId와 userId를 비교하여 클라이언트가 해석하도록 유도.
-        // 이 메소드 자체는 DB의 상태를 그대로 반환하거나, 혹은 클라이언트에게 더 명확한 상태를 제공하기 위해 
+        // 이 메소드 자체는 DB의 상태를 그대로 반환하거나, 혹은 클라이언트에게 더 명확한 상태를 제공하기 위해
         // DTO 전용 상태(Enum이 아닌 String 등)를 반환할 수도 있으나, 현재는 DB 상태를 반환.
         return if (conversation.contactExchangeStatus == ContactExchangeStatus.REQUESTED) {
             // 만약 클라이언트에서 REQUESTED와 RECEIVED를 구분해야 한다면,
@@ -641,7 +641,7 @@ class ConversationService(
             id = conversation.id,
             userId = conversation.user.id,
             partnerId = partner.id,
-            partnerName = partner.nickname,d .
+            partnerName = partner.nickname,
             partnerGender = partner.gender?.name?.lowercase() ?: "unknown",
             partnerAge = partner.age,
             partnerCountryCode = getCountryCodeFromLetter(partner.id, conversation.id),
@@ -665,4 +665,4 @@ class ConversationService(
     }
 
 
-} 
+}
