@@ -47,8 +47,7 @@ class LetterService(
                     val genderEnum = Gender.valueOf(searchRequest.gender)
                     println("성별: $genderEnum")
                     letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtDesc(
-                        effectiveCountryCode,
-                        genderEnum
+                        effectiveCountryCode, genderEnum
                     )
                 } catch (e: IllegalArgumentException) {
                     println("유효하지 않은 gender 값: ${searchRequest.gender}")
@@ -63,8 +62,7 @@ class LetterService(
                     val genderEnum = Gender.valueOf(searchRequest.gender)
                     println("성별: $genderEnum")
                     letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtAsc(
-                        effectiveCountryCode,
-                        genderEnum
+                        effectiveCountryCode, genderEnum
                     )
                 } catch (e: IllegalArgumentException) {
                     println("유효하지 않은 gender 값: ${searchRequest.gender}")
@@ -121,8 +119,10 @@ class LetterService(
                         false
                     } else {
                         // 대화 시작 여부뿐만 아니라 실제 열람 기록도 확인
-                        (letter.conversation?.id in userConversationIds) ||
-                                letterOpenRecordRepository.existsByUserIdAndLetterId(user.id, letter.id)
+                        (letter.conversation?.id in userConversationIds) || letterOpenRecordRepository.existsByUserIdAndLetterId(
+                            user.id,
+                            letter.id
+                        )
                     }
 
                     letter.toLetterResponseWithStatus(isAlreadyOpened, isMyLetter)
@@ -172,16 +172,16 @@ class LetterService(
 
     @Transactional(readOnly = true)
     fun getMyLetters(email: String): List<LetterResponse> {
-        val user = userRepository.findByEmail(email)
-            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        val user =
+            userRepository.findByEmail(email) ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
 
         return letterRepository.findByUserId(user.id).map { it.toLetterResponse() }
     }
 
     @Transactional
     fun createLetter(email: String, request: CreateLetterRequest): LetterResponse {
-        val user = userRepository.findByEmail(email)
-            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        val user =
+            userRepository.findByEmail(email) ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
 
         val letter = Letter(
             title = request.title,
@@ -197,8 +197,8 @@ class LetterService(
 
     @Transactional
     fun updateLetter(email: String, id: Long, request: UpdateLetterRequest): LetterResponse {
-        val user = userRepository.findByEmail(email)
-            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        val user =
+            userRepository.findByEmail(email) ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
 
         val letter = letterRepository.findById(id)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
@@ -218,8 +218,8 @@ class LetterService(
 
     @Transactional
     fun deleteLetter(email: String, id: Long) {
-        val user = userRepository.findByEmail(email)
-            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        val user =
+            userRepository.findByEmail(email) ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
 
         val letter = letterRepository.findById(id)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $id", ErrorCode.LETTER_NOT_FOUND) }
@@ -318,8 +318,8 @@ class LetterService(
         println("제목: ${request.title}")
 
         // 사용자 검증
-        val user = userRepository.findByEmail(email)
-            ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+        val user =
+            userRepository.findByEmail(email) ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
 
         // 원본 편지 검증
         var originalLetter = letterRepository.findById(originalLetterId)
@@ -345,9 +345,7 @@ class LetterService(
             // 새로운 대화 생성
             println("새로운 대화 생성 중...")
             val newConversation = Conversation(
-                user = user,
-                partner = originalLetter.user,
-                exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
+                user = user, partner = originalLetter.user, exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
             )
             conversation = conversationRepository.save(newConversation)
             println("새로운 대화 생성 완료. 대화 ID: ${conversation.id}")
@@ -374,6 +372,35 @@ class LetterService(
             letterRepository.save(originalLetter)
             println("원본 편지에 conversation 연결 완료")
         }
+
+
+        // 원본 편지 작성자에게 알림 보내기
+        val recipient = if (conversation.partner.id == user.id) conversation.user else conversation.partner
+        // 알림 생성
+        val notification = Notification(
+            user = recipient,
+            title = "새 답장이 도착했습니다",
+            content = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다.",
+            type = NotificationType.NEW_LETTER,
+            referenceId = conversation.id
+        )
+        notificationRepository.save(notification)
+
+        // FCM 알림 전송
+        if (recipient.fcmToken != null && recipient.isNotificationEnabled) {
+            val title = "새 답장이 도착했습니다"
+            val body = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다."
+            val data = mapOf(
+                "letterType" to "reply",
+                "conversationId" to conversation.id.toString(),
+                "senderId" to user.id.toString()
+            )
+            fcmService.sendPushNotification(recipient.fcmToken!!, title, body, data)
+            println("FCM 알림 전송: ${recipient.getEmail()}")
+        } else {
+            println("알림을 보낼 FCM 토큰이 없습니다: ${recipient.getEmail()}")
+        }
+
 
         // 전체 편지 개수를 조회하여 conversation의 exchangeCount 업데이트
         val letterCount = letterRepository.countByConversationId(conversation.id)
@@ -407,23 +434,21 @@ class LetterService(
             notificationRepository.save(partnerNotification)
 
             // FCM 알림 전송 (사용자)
-            if (conversation.user.fcmToken != null) {
+            if (conversation.user.fcmToken != null && conversation.user.isNotificationEnabled) {
                 val title = "연락처 교환 가능"
                 val body = "${conversation.partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
                 val data = mapOf(
-                    "notificationType" to "EXCHANGE_ELIGIBLE",
-                    "conversationId" to conversation.id.toString()
+                    "notificationType" to "EXCHANGE_ELIGIBLE", "conversationId" to conversation.id.toString()
                 )
                 fcmService.sendPushNotification(conversation.user.fcmToken!!, title, body, data)
             }
 
             // FCM 알림 전송 (상대방)
-            if (conversation.partner.fcmToken != null) {
+            if (conversation.partner.fcmToken != null && conversation.partner.isNotificationEnabled) {
                 val title = "연락처 교환 가능"
                 val body = "${conversation.user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
                 val data = mapOf(
-                    "notificationType" to "EXCHANGE_ELIGIBLE",
-                    "conversationId" to conversation.id.toString()
+                    "notificationType" to "EXCHANGE_ELIGIBLE", "conversationId" to conversation.id.toString()
                 )
                 fcmService.sendPushNotification(conversation.partner.fcmToken!!, title, body, data)
             }
@@ -432,38 +457,9 @@ class LetterService(
         conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
         println("대화 exchangeCount를 ${letterCount}로 업데이트 완료")
 
-        // 원본 편지 작성자에게 알림 보내기
-        val recipient = originalLetter.user
-
-        // 알림 생성
-        val notification = Notification(
-            user = recipient,
-            title = "새 답장이 도착했습니다",
-            content = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다.",
-            type = NotificationType.NEW_LETTER,
-            referenceId = conversation.id
-        )
-        notificationRepository.save(notification)
-
-        // FCM 알림 전송
-        if (recipient.fcmToken != null) {
-            val title = "새 답장이 도착했습니다"
-            val body = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다."
-            val data = mapOf(
-                "letterType" to "reply",
-                "conversationId" to conversation.id.toString(),
-                "senderId" to user.id.toString()
-            )
-            fcmService.sendPushNotification(recipient.fcmToken!!, title, body, data)
-            println("FCM 알림 전송: ${recipient.getEmail()}")
-        } else {
-            println("알림을 보낼 FCM 토큰이 없습니다: ${recipient.getEmail()}")
-        }
 
         return ReplyLetterResponse(
-            success = true,
-            message = "답장이 성공적으로 전송되었습니다",
-            letterId = savedLetter.id
+            success = true, message = "답장이 성공적으로 전송되었습니다", letterId = savedLetter.id
         )
     }
 
@@ -474,8 +470,8 @@ class LetterService(
             println("사용자 이메일: $email")
             println("편지 ID: $letterId")
 
-            val user = userRepository.findByEmail(email)
-                ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
+            val user =
+                userRepository.findByEmail(email) ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
 
             val letter = letterRepository.findById(letterId)
                 .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $letterId", ErrorCode.LETTER_NOT_FOUND) }
@@ -486,32 +482,25 @@ class LetterService(
             if (existingRecord != null) {
                 println("이미 열람한 편지입니다.")
                 return LetterOpenResponse(
-                    letterId = letterId,
-                    success = true,
-                    message = "이미 열람한 편지입니다."
+                    letterId = letterId, success = true, message = "이미 열람한 편지입니다."
                 )
             }
 
             // 새 열람 기록 생성
             val openRecord = LetterOpenRecord(
-                user = user,
-                letter = letter
+                user = user, letter = letter
             )
 
             letterOpenRecordRepository.save(openRecord)
             println("편지 열람 기록 생성 완료. 사용자 ID: ${user.id}, 편지 ID: $letterId")
 
             return LetterOpenResponse(
-                letterId = letterId,
-                success = true,
-                message = "편지 열람 기록이 저장되었습니다."
+                letterId = letterId, success = true, message = "편지 열람 기록이 저장되었습니다."
             )
         } catch (e: Exception) {
             println("편지 열람 기록 중 오류 발생: ${e.message}")
             return LetterOpenResponse(
-                letterId = letterId,
-                success = false,
-                message = "편지 열람 기록에 실패했습니다: ${e.message}"
+                letterId = letterId, success = false, message = "편지 열람 기록에 실패했습니다: ${e.message}"
             )
         }
     }
