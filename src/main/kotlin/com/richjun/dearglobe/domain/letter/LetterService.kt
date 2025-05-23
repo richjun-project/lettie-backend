@@ -494,6 +494,24 @@ class LetterService(
             letterOpenRecordRepository.save(openRecord)
             println("편지 열람 기록 생성 완료. 사용자 ID: ${user.id}, 편지 ID: $letterId")
 
+            val partnerNotification = Notification(
+                user = letter.user,
+                title = "편지 열람",
+                content = "${user.nickname}님이 편지를 열었습니다.",
+                type = NotificationType.LETTER_OPENED,
+                referenceId = letter.id
+            )
+            notificationRepository.save(partnerNotification)
+
+            if (letter.user.fcmToken != null && letter.user.isNotificationEnabled) {
+                val title = "편지 열람"
+                val body = "${user.nickname}님이 편지를 열었습니다."
+                val data = mapOf(
+                    "notificationType" to "LETTER_OPENED", "letterId" to letter.id.toString()
+                )
+                fcmService.sendPushNotification(letter.user.fcmToken!!, title, body, data)
+            }
+
             return LetterOpenResponse(
                 letterId = letterId, success = true, message = "편지 열람 기록이 저장되었습니다."
             )
