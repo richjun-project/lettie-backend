@@ -13,8 +13,8 @@ data class SignUpRequest(
     @field:NotBlank(message = "비밀번호는 필수입니다.")
     @field:Size(min = 8, max = 20, message = "비밀번호는 8자 이상 20자 이하여야 합니다.")
     @field:Pattern(
-        regexp = "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{8,}$",
-        message = "비밀번호는 영문과 숫자를 포함해야 합니다."
+        regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$",
+        message = "비밀번호는 8자 이상이며, 영문자, 숫자, 특수문자(@$!%*#?&)를 포함해야 합니다."
     )
     val password: String,
 
