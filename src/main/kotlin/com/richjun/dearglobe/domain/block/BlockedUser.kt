@@ -6,7 +6,12 @@ import jakarta.persistence.*
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "blocked_users")
+@Table(
+    name = "blocked_users",
+    indexes = [
+        Index(name = "idx_blocked_user_blocked", columnList = "user_id, blocked_user_id")
+    ]
+)
 class BlockedUser(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

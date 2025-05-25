@@ -6,7 +6,12 @@ import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "app_versions")
+@Table(
+    name = "app_versions",
+    indexes = [
+        Index(name = "idx_app_version_platform_active", columnList = "platform, isActive")
+    ]
+)
 class AppVersion(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -9,7 +9,15 @@ import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "letters")
+@Table(
+    name = "letters",
+    indexes = [
+        Index(name = "idx_letter_user_id", columnList = "user_id"),
+        Index(name = "idx_letter_conversation_id", columnList = "conversation_id"),
+        Index(name = "idx_letter_public_created", columnList = "isPublic, createdAt"),
+        Index(name = "idx_letter_deleted", columnList = "isDeleted")
+    ]
+)
 @QueryEntity
 class Letter(
     @Id

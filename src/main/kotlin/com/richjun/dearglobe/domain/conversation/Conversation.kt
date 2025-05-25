@@ -8,7 +8,15 @@ import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "conversations")
+@Table(
+    name = "conversations",
+    indexes = [
+        Index(name = "idx_conversation_user_id", columnList = "user_id"),
+        Index(name = "idx_conversation_partner_id", columnList = "partner_id"),
+        Index(name = "idx_conversation_user_partner", columnList = "user_id, partner_id"),
+        Index(name = "idx_conversation_updated_at", columnList = "updatedAt")
+    ]
+)
 @QueryEntity
 class Conversation(
     @Id

@@ -6,7 +6,12 @@ import org.hibernate.annotations.CreationTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "gem_transactions")
+@Table(
+    name = "gem_transactions",
+    indexes = [
+        Index(name = "idx_gem_transaction_user_created", columnList = "user_id, createdAt")
+    ]
+)
 class GemTransaction(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,7 +44,12 @@ enum class GemTransactionType {
 }
 
 @Entity
-@Table(name = "gem_packages")
+@Table(
+    name = "gem_packages",
+    indexes = [
+        Index(name = "idx_gem_package_active_popular", columnList = "isActive, isPopular")
+    ]
+)
 class GemPackage(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -65,7 +75,12 @@ class GemPackage(
 )
 
 @Entity
-@Table(name = "letter_opening_stats")
+@Table(
+    name = "letter_opening_stats",
+    indexes = [
+        Index(name = "idx_letter_opening_user_date", columnList = "user_id, date")
+    ]
+)
 class LetterOpeningStat(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

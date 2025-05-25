@@ -6,7 +6,12 @@ import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "notices")
+@Table(
+    name = "notices",
+    indexes = [
+        Index(name = "idx_notice_active_important_created", columnList = "isActive, isImportant, createdAt")
+    ]
+)
 class Notice(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

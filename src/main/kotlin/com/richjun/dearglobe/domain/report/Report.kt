@@ -6,7 +6,13 @@ import jakarta.persistence.*
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "reports")
+@Table(
+    name = "reports",
+    indexes = [
+        Index(name = "idx_report_reported_user_id", columnList = "reported_user_id"),
+        Index(name = "idx_report_status", columnList = "status")
+    ]
+)
 class Report(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

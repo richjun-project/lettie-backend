@@ -9,7 +9,14 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.userdetails.UserDetails
 
 @Entity
-@Table(name = "users")
+@Table(
+    name = "users",
+    indexes = [
+        Index(name = "idx_user_email", columnList = "email"),
+        Index(name = "idx_user_refresh_token", columnList = "refreshToken"),
+        Index(name = "idx_user_deleted", columnList = "isDeleted")
+    ]
+)
 class User(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -6,7 +6,13 @@ import org.hibernate.annotations.CreationTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "notifications")
+@Table(
+    name = "notifications",
+    indexes = [
+        Index(name = "idx_notification_user_read", columnList = "user_id, isRead"),
+        Index(name = "idx_notification_user_created", columnList = "user_id, createdAt")
+    ]
+)
 class Notification(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

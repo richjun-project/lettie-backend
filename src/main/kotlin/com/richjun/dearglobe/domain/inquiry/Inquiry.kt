@@ -7,7 +7,13 @@ import org.hibernate.annotations.UpdateTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "inquiries")
+@Table(
+    name = "inquiries",
+    indexes = [
+        Index(name = "idx_inquiry_user_deleted", columnList = "user_id, isDeleted"),
+        Index(name = "idx_inquiry_status_deleted", columnList = "status, isDeleted")
+    ]
+)
 class Inquiry(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

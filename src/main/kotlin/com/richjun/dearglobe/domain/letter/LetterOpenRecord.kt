@@ -6,8 +6,13 @@ import org.hibernate.annotations.CreationTimestamp
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "letter_open_records", 
-    uniqueConstraints = [UniqueConstraint(columnNames = ["user_id", "letter_id"])])
+@Table(
+    name = "letter_open_records", 
+    uniqueConstraints = [UniqueConstraint(columnNames = ["user_id", "letter_id"])],
+    indexes = [
+        Index(name = "idx_letter_open_letter_id", columnList = "letter_id")
+    ]
+)
 class LetterOpenRecord(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
