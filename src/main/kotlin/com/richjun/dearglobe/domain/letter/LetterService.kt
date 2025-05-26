@@ -13,6 +13,10 @@ import com.richjun.dearglobe.domain.user.block.BlockedUserService
 import com.richjun.dearglobe.global.exception.ErrorCode
 import com.richjun.dearglobe.global.exception.ForbiddenException
 import com.richjun.dearglobe.global.exception.NotFoundException
+import com.richjun.dearglobe.global.exception.LetterAlreadyRepliedException
+import com.richjun.dearglobe.global.exception.LetterSelfReplyNotAllowedException
+import com.richjun.dearglobe.global.exception.LetterPrivateAccessDeniedException
+import com.richjun.dearglobe.global.exception.LetterConcurrentReplyException
 import com.richjun.dearglobe.global.firebase.FCMService
 import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Service
@@ -145,12 +149,12 @@ class LetterService(
 
         // 비공개 편지 중 답장이 아닌 경우에만 접근 제한
         if (!letter.isPublic && !letter.isReply) {
-            throw ForbiddenException("비공개 편지입니다")
+            throw LetterPrivateAccessDeniedException()
         }
 
         // 이미 답장이 있는 편지인지 확인 (conversation이 있으면 답장이 있는 것)
         if (letter.conversation != null) {
-            throw ForbiddenException("이미 답장이 있는 편지입니다")
+            throw LetterAlreadyRepliedException()
         }
 
         // 사용자가 로그인한 경우 추가 검증
@@ -159,7 +163,7 @@ class LetterService(
             if (user != null) {
                 // 자신의 편지에는 답장할 수 없음
                 if (letter.user.id == user.id) {
-                    throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
+                    throw LetterSelfReplyNotAllowedException()
                 }
             }
         }
@@ -328,12 +332,12 @@ class LetterService(
 
         // 자신의 편지에는 답장할 수 없음
         if (originalLetter.user.id == user.id) {
-            throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
+            throw LetterSelfReplyNotAllowedException()
         }
 
         // 이미 답장이 있는 편지인지 확인 (동시성 제어)
         if (originalLetter.conversation != null) {
-            throw ForbiddenException("이미 답장이 있는 편지입니다")
+            throw LetterAlreadyRepliedException()
         }
 
         println("=== 대화 생성 및 원본 편지 연결 ===")
@@ -357,7 +361,7 @@ class LetterService(
         } catch (e: Exception) {
             // 동시성 문제로 실패한 경우 (다른 사용자가 이미 답장을 시작함)
             println("동시성 문제 발생: ${e.message}")
-            throw ForbiddenException("다른 사용자가 이미 이 편지에 답장을 시작했습니다")
+            throw LetterConcurrentReplyException()
         }
 
         // 새 편지 생성 (답장) - conversation 연결

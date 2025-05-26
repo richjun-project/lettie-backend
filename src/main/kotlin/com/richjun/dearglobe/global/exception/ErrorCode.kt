@@ -18,6 +18,10 @@ enum class ErrorCode(
 
     // 편지 관련 에러
     LETTER_NOT_FOUND("LETTER_001", "편지를 찾을 수 없습니다."),
+    LETTER_ALREADY_REPLIED("LETTER_002", "이미 대화를 시작한 편지입니다."),
+    LETTER_SELF_REPLY_NOT_ALLOWED("LETTER_003", "자신의 편지에는 답장할 수 없습니다."),
+    LETTER_PRIVATE_ACCESS_DENIED("LETTER_004", "비공개 편지입니다."),
+    LETTER_CONCURRENT_REPLY("LETTER_005", "다른 사용자가 이미 이 편지에 답장을 시작했습니다."),
 
     // 신고 관련 에러
     REPORT_NOT_FOUND("REPORT_001", "신고 내역을 찾을 수 없습니다."),
