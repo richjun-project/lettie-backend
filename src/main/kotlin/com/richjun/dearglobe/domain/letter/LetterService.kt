@@ -42,43 +42,43 @@ class LetterService(
 
         val letters = when {
             searchRequest.gender != null && searchRequest.sortBy == "newest" -> {
-                println("최신순 + 성별 필터 조회")
+                println("최신순 + 성별 필터 조회 (답장 가능한 편지만)")
                 try {
                     val genderEnum = Gender.valueOf(searchRequest.gender)
                     println("성별: $genderEnum")
-                    letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtDesc(
+                    letterRepository.findAvailableLettersByCountryAndUserGenderOrderByCreatedAtDesc(
                         effectiveCountryCode, genderEnum
                     )
                 } catch (e: IllegalArgumentException) {
                     println("유효하지 않은 gender 값: ${searchRequest.gender}")
                     // 유효하지 않은 gender 값이면 gender 없이 조회
-                    letterRepository.findLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
+                    letterRepository.findAvailableLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
                 }
             }
 
             searchRequest.gender != null && searchRequest.sortBy == "oldest" -> {
-                println("오래된순 + 성별 필터 조회")
+                println("오래된순 + 성별 필터 조회 (답장 가능한 편지만)")
                 try {
                     val genderEnum = Gender.valueOf(searchRequest.gender)
                     println("성별: $genderEnum")
-                    letterRepository.findLettersByCountryAndUserGenderOrderByCreatedAtAsc(
+                    letterRepository.findAvailableLettersByCountryAndUserGenderOrderByCreatedAtAsc(
                         effectiveCountryCode, genderEnum
                     )
                 } catch (e: IllegalArgumentException) {
                     println("유효하지 않은 gender 값: ${searchRequest.gender}")
                     // 유효하지 않은 gender 값이면 gender 없이 조회
-                    letterRepository.findLettersByCountryOrderByCreatedAtAsc(effectiveCountryCode)
+                    letterRepository.findAvailableLettersByCountryOrderByCreatedAtAsc(effectiveCountryCode)
                 }
             }
 
             searchRequest.gender == null && searchRequest.sortBy == "newest" -> {
-                println("최신순 조회 (성별 필터 없음)")
-                letterRepository.findLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
+                println("최신순 조회 (답장 가능한 편지만, 성별 필터 없음)")
+                letterRepository.findAvailableLettersByCountryOrderByCreatedAtDesc(effectiveCountryCode)
             }
 
             else -> {
-                println("오래된순 조회 (성별 필터 없음)")
-                letterRepository.findLettersByCountryOrderByCreatedAtAsc(effectiveCountryCode)
+                println("오래된순 조회 (답장 가능한 편지만, 성별 필터 없음)")
+                letterRepository.findAvailableLettersByCountryOrderByCreatedAtAsc(effectiveCountryCode)
             }
         }
 
@@ -148,18 +148,15 @@ class LetterService(
             throw ForbiddenException("비공개 편지입니다")
         }
 
-        // 사용자가 로그인한 경우, 이미 대화를 시작했는지 확인
+        // 이미 답장이 있는 편지인지 확인 (conversation이 있으면 답장이 있는 것)
+        if (letter.conversation != null) {
+            throw ForbiddenException("이미 답장이 있는 편지입니다")
+        }
+
+        // 사용자가 로그인한 경우 추가 검증
         if (email != null) {
             val user = userRepository.findByEmail(email)
             if (user != null) {
-                // 사용자와 편지 작성자 사이에 대화가 존재하는지 확인
-                val existingConversation = conversationRepository.findByUserIdAndPartnerId(user.id, letter.user.id)
-
-                // 이미 대화가 존재하면 안내 메시지 표시
-                if (existingConversation != null) {
-                    throw ForbiddenException("이미 대화를 시작한 편지입니다")
-                }
-
                 // 자신의 편지에는 답장할 수 없음
                 if (letter.user.id == user.id) {
                     throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
@@ -321,7 +318,7 @@ class LetterService(
         val user =
             userRepository.findByEmail(email) ?: throw NotFoundException("사용자를 찾을 수 없습니다", ErrorCode.USER_NOT_FOUND)
 
-        // 원본 편지 검증
+        // 원본 편지 검증 (낙관적 락을 위해 다시 조회)
         var originalLetter = letterRepository.findById(originalLetterId)
             .orElseThrow { NotFoundException("편지를 찾을 수 없습니다: ID $originalLetterId", ErrorCode.LETTER_NOT_FOUND) }
 
@@ -329,26 +326,38 @@ class LetterService(
             throw NotFoundException("이미 삭제된 편지입니다", ErrorCode.LETTER_NOT_FOUND)
         }
 
-        // 대화(Conversation) 찾기 또는 생성
-        var conversation: Conversation
+        // 자신의 편지에는 답장할 수 없음
+        if (originalLetter.user.id == user.id) {
+            throw ForbiddenException("자신의 편지에는 답장할 수 없습니다")
+        }
 
-        println("=== 대화 관련 정보 ===")
+        // 이미 답장이 있는 편지인지 확인 (동시성 제어)
+        if (originalLetter.conversation != null) {
+            throw ForbiddenException("이미 답장이 있는 편지입니다")
+        }
+
+        println("=== 대화 생성 및 원본 편지 연결 ===")
         println("사용자 ID: ${user.id}")
         println("원본 편지 작성자 ID: ${originalLetter.user.id}")
 
-        // 원본 편지가 이미 conversation에 연결되어 있는지 확인
-        if (originalLetter.conversation != null) {
-            // 이미 대화가 존재하면 해당 대화를 사용
-            conversation = originalLetter.conversation!!
-            println("원본 편지가 이미 대화에 연결되어 있습니다. 대화 ID: ${conversation.id}")
-        } else {
-            // 새로운 대화 생성
-            println("새로운 대화 생성 중...")
-            val newConversation = Conversation(
-                user = user, partner = originalLetter.user, exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
-            )
-            conversation = conversationRepository.save(newConversation)
-            println("새로운 대화 생성 완료. 대화 ID: ${conversation.id}")
+        // 새로운 대화 생성
+        val conversation = Conversation(
+            user = user,
+            partner = originalLetter.user,
+            exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
+        )
+        val savedConversation = conversationRepository.save(conversation)
+        println("새로운 대화 생성 완료. 대화 ID: ${savedConversation.id}")
+
+        try {
+            // 원본 편지에 conversation 연결 (낙관적 락 사용)
+            originalLetter.conversation = savedConversation
+            originalLetter = letterRepository.save(originalLetter)
+            println("원본 편지에 conversation 연결 완료")
+        } catch (e: Exception) {
+            // 동시성 문제로 실패한 경우 (다른 사용자가 이미 답장을 시작함)
+            println("동시성 문제 발생: ${e.message}")
+            throw ForbiddenException("다른 사용자가 이미 이 편지에 답장을 시작했습니다")
         }
 
         // 새 편지 생성 (답장) - conversation 연결
@@ -356,7 +365,7 @@ class LetterService(
             title = request.title,
             content = request.content,
             user = user,
-            conversation = conversation,  // conversation 연결
+            conversation = savedConversation,  // conversation 연결
             tags = mutableSetOf(),  // 빈 태그 세트 사용
             isPublic = false,  // 오늘의 편지에 표시되지 않도록 false로 설정
             isReply = true  // 답장 편지임을 표시
@@ -365,24 +374,15 @@ class LetterService(
         val savedLetter = letterRepository.save(replyLetter)
         println("답장 편지 저장 완료. 편지 ID: ${savedLetter.id}")
 
-        // 원본 편지에도 conversation 연결 (아직 연결되어 있지 않은 경우)
-        if (originalLetter.conversation == null) {
-            println("원본 편지에 conversation 연결 중...")
-            originalLetter.conversation = conversation
-            letterRepository.save(originalLetter)
-            println("원본 편지에 conversation 연결 완료")
-        }
-
-
         // 원본 편지 작성자에게 알림 보내기
-        val recipient = if (conversation.partner.id == user.id) conversation.user else conversation.partner
+        val recipient = originalLetter.user
         // 알림 생성
         val notification = Notification(
             user = recipient,
             title = "새 답장이 도착했습니다",
             content = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다.",
             type = NotificationType.NEW_LETTER,
-            referenceId = conversation.id
+            referenceId = savedConversation.id
         )
         notificationRepository.save(notification)
 
@@ -392,7 +392,7 @@ class LetterService(
             val body = "${user.nickname}님이 당신의 편지에 답장을 보냈습니다."
             val data = mapOf(
                 "letterType" to "reply",
-                "conversationId" to conversation.id.toString(),
+                "conversationId" to savedConversation.id.toString(),
                 "senderId" to user.id.toString()
             )
             fcmService.sendPushNotification(recipient.fcmToken!!, title, body, data)
@@ -401,62 +401,60 @@ class LetterService(
             println("알림을 보낼 FCM 토큰이 없습니다: ${recipient.getEmail()}")
         }
 
-
         // 전체 편지 개수를 조회하여 conversation의 exchangeCount 업데이트
-        val letterCount = letterRepository.countByConversationId(conversation.id)
-        println("대화(ID: ${conversation.id})의 전체 편지 개수: $letterCount")
+        val letterCount = letterRepository.countByConversationId(savedConversation.id)
+        println("대화(ID: ${savedConversation.id})의 전체 편지 개수: $letterCount")
 
         // conversation 객체의 속성을 업데이트하고 저장
-        conversation.exchangeCount = letterCount
+        savedConversation.exchangeCount = letterCount
 
         // 편지 교환 수가 5개에 도달하면 연락처 교환 가능 상태로 변경하고 알림 생성
-        if (conversation.exchangeCount >= 5 && conversation.contactExchangeStatus == ContactExchangeStatus.NOT_ELIGIBLE) {
-            conversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE
+        if (savedConversation.exchangeCount >= 5 && savedConversation.contactExchangeStatus == ContactExchangeStatus.NOT_ELIGIBLE) {
+            savedConversation.contactExchangeStatus = ContactExchangeStatus.ELIGIBLE
 
             // 양쪽 사용자에게 알림 생성
             val userNotification = Notification(
-                user = conversation.user,
+                user = savedConversation.user,
                 title = "연락처 교환 가능",
-                content = "${conversation.partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다.",
+                content = "${savedConversation.partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다.",
                 type = NotificationType.EXCHANGE_ELIGIBLE,
-                referenceId = conversation.id
+                referenceId = savedConversation.id
             )
             notificationRepository.save(userNotification)
 
             // 상대방 알림 생성
             val partnerNotification = Notification(
-                user = conversation.partner,
+                user = savedConversation.partner,
                 title = "연락처 교환 가능",
-                content = "${conversation.user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다.",
+                content = "${savedConversation.user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다.",
                 type = NotificationType.EXCHANGE_ELIGIBLE,
-                referenceId = conversation.id
+                referenceId = savedConversation.id
             )
             notificationRepository.save(partnerNotification)
 
             // FCM 알림 전송 (사용자)
-            if (conversation.user.fcmToken != null && conversation.user.isNotificationEnabled) {
+            if (savedConversation.user.fcmToken != null && savedConversation.user.isNotificationEnabled) {
                 val title = "연락처 교환 가능"
-                val body = "${conversation.partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
+                val body = "${savedConversation.partner.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
                 val data = mapOf(
-                    "notificationType" to "EXCHANGE_ELIGIBLE", "conversationId" to conversation.id.toString()
+                    "notificationType" to "EXCHANGE_ELIGIBLE", "conversationId" to savedConversation.id.toString()
                 )
-                fcmService.sendPushNotification(conversation.user.fcmToken!!, title, body, data)
+                fcmService.sendPushNotification(savedConversation.user.fcmToken!!, title, body, data)
             }
 
             // FCM 알림 전송 (상대방)
-            if (conversation.partner.fcmToken != null && conversation.partner.isNotificationEnabled) {
+            if (savedConversation.partner.fcmToken != null && savedConversation.partner.isNotificationEnabled) {
                 val title = "연락처 교환 가능"
-                val body = "${conversation.user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
+                val body = "${savedConversation.user.nickname}님과의 대화에서 연락처 교환이 가능해졌습니다."
                 val data = mapOf(
-                    "notificationType" to "EXCHANGE_ELIGIBLE", "conversationId" to conversation.id.toString()
+                    "notificationType" to "EXCHANGE_ELIGIBLE", "conversationId" to savedConversation.id.toString()
                 )
-                fcmService.sendPushNotification(conversation.partner.fcmToken!!, title, body, data)
+                fcmService.sendPushNotification(savedConversation.partner.fcmToken!!, title, body, data)
             }
         }
 
-        conversationRepository.save(conversation) // 저장만 수행, 재할당 없음
+        conversationRepository.save(savedConversation)
         println("대화 exchangeCount를 ${letterCount}로 업데이트 완료")
-
 
         return ReplyLetterResponse(
             success = true, message = "답장이 성공적으로 전송되었습니다", letterId = savedLetter.id

@@ -58,6 +58,9 @@ class Letter(
     @Column(nullable = false)
     var isDeleted: Boolean = false,
 
+    @Version
+    var version: Long = 0,
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     val createdAt: LocalDateTime = LocalDateTime.now(),

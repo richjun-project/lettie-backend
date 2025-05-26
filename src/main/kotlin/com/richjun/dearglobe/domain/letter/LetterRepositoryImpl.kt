@@ -175,7 +175,7 @@ class LetterRepositoryImpl(
     }
 
     override fun findLettersByCountryOrderByCreatedAtAsc(countryCode: String): List<Letter> {
-        logger.info("Finding letters by country: $countryCode ordered by createAt asc")
+        logger.info("Finding letters by country: $countryCode (oldest first)")
         
         return queryFactory
             .selectDistinct(letter)
@@ -193,5 +193,100 @@ class LetterRepositoryImpl(
             .orderBy(letter.createdAt.asc())
             .fetch()
             .also { logger.info("Found ${it.size} letters") }
+    }
+
+    // conversation이 null인 편지만 조회하는 메서드들 (답장 가능한 편지)
+    override fun findAvailableLettersByCountryAndUserGenderOrderByCreatedAtDesc(
+        countryCode: String,
+        gender: Gender
+    ): List<Letter> {
+        logger.info("Finding available letters by country: $countryCode and gender: $gender")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
+                letter.conversation.isNull, // conversation이 null인 편지만
+                letter.user.gender.eq(gender),
+                countryCodeCondition(countryCode)
+            )
+            .orderBy(letter.createdAt.desc())
+            .fetch()
+            .also { logger.info("Found ${it.size} available letters") }
+    }
+
+    override fun findAvailableLettersByCountryOrderByCreatedAtDesc(countryCode: String): List<Letter> {
+        logger.info("Finding available letters by country: $countryCode")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
+                letter.conversation.isNull // conversation이 null인 편지만
+            )
+            .orderBy(letter.createdAt.desc())
+            .fetch()
+            .also { logger.info("Found ${it.size} available letters") }
+    }
+
+    override fun findAvailableLettersByCountryAndUserGenderOrderByCreatedAtAsc(
+        countryCode: String,
+        gender: Gender
+    ): List<Letter> {
+        logger.info("Finding available letters by country: $countryCode and gender: $gender (oldest first)")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
+                letter.conversation.isNull, // conversation이 null인 편지만
+                letter.user.gender.eq(gender),
+                countryCodeCondition(countryCode)
+            )
+            .orderBy(letter.createdAt.asc())
+            .fetch()
+            .also { logger.info("Found ${it.size} available letters") }
+    }
+
+    override fun findAvailableLettersByCountryOrderByCreatedAtAsc(countryCode: String): List<Letter> {
+        logger.info("Finding available letters by country: $countryCode (oldest first)")
+        
+        return queryFactory
+            .selectDistinct(letter)
+            .from(letter)
+            .innerJoin(letter.user)
+            .fetchJoin()
+            .leftJoin(letter.tags)
+            .fetchJoin()
+            .where(
+                letter.isPublic.eq(true),
+                letter.isReply.eq(false),
+                letter.isDeleted.eq(false),
+                letter.conversation.isNull // conversation이 null인 편지만
+            )
+            .orderBy(letter.createdAt.asc())
+            .fetch()
+            .also { logger.info("Found ${it.size} available letters") }
     }
 } 
