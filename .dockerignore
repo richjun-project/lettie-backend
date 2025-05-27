@@ -6,11 +6,14 @@ Dockerfile
 docker-compose.yml
 init-letsencrypt.sh
 data/
+mysql/
+scripts/
+backups/
 .idea/
 *.iml
 .gradle/
 build/
 !build/libs/
 temp_tests/
-.env
+env.example
 *.log 
