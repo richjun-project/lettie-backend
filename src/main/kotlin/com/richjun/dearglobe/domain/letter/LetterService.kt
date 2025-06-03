@@ -335,14 +335,18 @@ class LetterService(
         println("사용자 ID: ${user.id}")
         println("원본 편지 작성자 ID: ${originalLetter.user.id}")
 
-        // 새로운 대화 생성
-        val conversation = Conversation(
-            user = user,
-            partner = originalLetter.user,
-            exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
-        )
-        val savedConversation = conversationRepository.save(conversation)
-        println("새로운 대화 생성 완료. 대화 ID: ${savedConversation.id}")
+
+        if(originalLetter.conversation== null){
+
+                // 새로운 대화 생성
+            val conversation = Conversation(
+                user = user,
+                partner = originalLetter.user,
+                exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
+            )
+            val savedConversation = conversationRepository.save(conversation)
+            println("새로운 대화 생성 완료. 대화 ID: ${savedConversation.id}")
+
 
         try {
             // 원본 편지에 conversation 연결 (낙관적 락 사용)
@@ -354,6 +358,11 @@ class LetterService(
             println("동시성 문제 발생: ${e.message}")
             throw LetterConcurrentReplyException()
         }
+            
+        }else{
+            val savedConversation = originalLetter.conversation
+        }
+
 
         // 새 편지 생성 (답장) - conversation 연결
         val replyLetter = Letter(
