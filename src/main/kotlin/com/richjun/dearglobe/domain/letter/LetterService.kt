@@ -330,10 +330,6 @@ class LetterService(
             throw NotFoundException("이미 삭제된 편지입니다", ErrorCode.LETTER_NOT_FOUND)
         }
 
-        // 이미 답장이 있는 편지인지 확인 (동시성 제어)
-        if (originalLetter.conversation != null) {
-            throw LetterAlreadyRepliedException()
-        }
 
         println("=== 대화 생성 및 원본 편지 연결 ===")
         println("사용자 ID: ${user.id}")
