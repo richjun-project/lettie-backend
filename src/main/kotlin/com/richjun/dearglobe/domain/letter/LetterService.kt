@@ -330,11 +330,6 @@ class LetterService(
             throw NotFoundException("이미 삭제된 편지입니다", ErrorCode.LETTER_NOT_FOUND)
         }
 
-        // 자신의 편지에는 답장할 수 없음
-        if (originalLetter.user.id == user.id) {
-            throw LetterSelfReplyNotAllowedException()
-        }
-
         // 이미 답장이 있는 편지인지 확인 (동시성 제어)
         if (originalLetter.conversation != null) {
             throw LetterAlreadyRepliedException()
