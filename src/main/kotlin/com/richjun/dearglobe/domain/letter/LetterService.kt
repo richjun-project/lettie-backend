@@ -336,7 +336,7 @@ class LetterService(
         println("원본 편지 작성자 ID: ${originalLetter.user.id}")
 
 
-        val savedConversation = null
+        var savedConversation = null
 
         if(originalLetter.conversation== null){
 
