@@ -330,41 +330,35 @@ class LetterService(
             throw NotFoundException("이미 삭제된 편지입니다", ErrorCode.LETTER_NOT_FOUND)
         }
 
-
         println("=== 대화 생성 및 원본 편지 연결 ===")
         println("사용자 ID: ${user.id}")
         println("원본 편지 작성자 ID: ${originalLetter.user.id}")
 
+        val savedConversation: Conversation
 
-        var savedConversation = null
-
-        if(originalLetter.conversation== null){
-
-                // 새로운 대화 생성
+        if(originalLetter.conversation == null){
+            // 새로운 대화 생성
             val conversation = Conversation(
                 user = user,
                 partner = originalLetter.user,
                 exchangeCount = 0 // 임시로 0으로 설정, 나중에 실제 편지 수로 업데이트
             )
-            val savedConversation = conversationRepository.save(conversation)
+            savedConversation = conversationRepository.save(conversation)
             println("새로운 대화 생성 완료. 대화 ID: ${savedConversation.id}")
 
-
-        try {
-            // 원본 편지에 conversation 연결 (낙관적 락 사용)
-            originalLetter.conversation = savedConversation
-            originalLetter = letterRepository.save(originalLetter)
-            println("원본 편지에 conversation 연결 완료")
-        } catch (e: Exception) {
-            // 동시성 문제로 실패한 경우 (다른 사용자가 이미 답장을 시작함)
-            println("동시성 문제 발생: ${e.message}")
-            throw LetterConcurrentReplyException()
+            try {
+                // 원본 편지에 conversation 연결 (낙관적 락 사용)
+                originalLetter.conversation = savedConversation
+                originalLetter = letterRepository.save(originalLetter)
+                println("원본 편지에 conversation 연결 완료")
+            } catch (e: Exception) {
+                // 동시성 문제로 실패한 경우 (다른 사용자가 이미 답장을 시작함)
+                println("동시성 문제 발생: ${e.message}")
+                throw LetterConcurrentReplyException()
+            }
+        } else {
+            savedConversation = originalLetter.conversation!!
         }
-            
-        }else{
-            savedConversation = originalLetter.conversation
-        }
-
 
         // 새 편지 생성 (답장) - conversation 연결
         val replyLetter = Letter(
