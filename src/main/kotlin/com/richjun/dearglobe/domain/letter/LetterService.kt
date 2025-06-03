@@ -336,6 +336,8 @@ class LetterService(
         println("원본 편지 작성자 ID: ${originalLetter.user.id}")
 
 
+        val savedConversation = null
+
         if(originalLetter.conversation== null){
 
                 // 새로운 대화 생성
@@ -360,7 +362,7 @@ class LetterService(
         }
             
         }else{
-            val savedConversation = originalLetter.conversation
+            savedConversation = originalLetter.conversation
         }
 
 
