@@ -34,6 +34,7 @@ class SecurityConfig(
                     "/api/v1/auth/reset-password",
                     "/api/v1/auth/refresh",
                     "/api/v1/auth/change-password",
+                    "/api/v1/app-versions/**",
                     "/actuator/**"
                 ).permitAll()
                     .anyRequest().authenticated()
