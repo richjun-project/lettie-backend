@@ -65,9 +65,12 @@ class LetterRepositoryImpl(
     }
     
     private fun countryCodeCondition(countryCode: String): BooleanExpression? {
+        logger.info("countryCodeCondition - 입력된 countryCode: '$countryCode'")
         return if (countryCode == "ALL") {
+            logger.info("모든 국가 조회 (조건 없음)")
             null // 모든 국가 포함, 조건 없음
         } else {
+            logger.info("특정 국가 조회: '$countryCode'")
             letter.user.countryCode.eq(countryCode)
         }
     }
@@ -236,7 +239,8 @@ class LetterRepositoryImpl(
                 letter.isPublic.eq(true),
                 letter.isReply.eq(false),
                 letter.isDeleted.eq(false),
-                letter.conversation.isNull // conversation이 null인 편지만
+                letter.conversation.isNull, // conversation이 null인 편지만
+                countryCodeCondition(countryCode)
             )
             .orderBy(letter.createdAt.desc())
             .fetch()
@@ -283,7 +287,8 @@ class LetterRepositoryImpl(
                 letter.isPublic.eq(true),
                 letter.isReply.eq(false),
                 letter.isDeleted.eq(false),
-                letter.conversation.isNull // conversation이 null인 편지만
+                letter.conversation.isNull, // conversation이 null인 편지만
+                countryCodeCondition(countryCode)
             )
             .orderBy(letter.createdAt.asc())
             .fetch()

@@ -21,12 +21,17 @@ class LetterController(
         @RequestParam(required = false, defaultValue = "newest") sortBy: String,
         @AuthenticationPrincipal userDetails: CustomUserDetails?
     ): ResponseEntity<List<LetterResponse>> {
+        println("=== 편지 조회 요청 ===")
+        println("원본 countryCode 파라미터: '$countryCode'")
+        
         val searchRequest = LetterSearchRequest(
             countryCode = countryCode ?: "ALL",
             gender = gender,
             sortBy = sortBy ?: "newest",
             userEmail = userDetails?.getEmail()
         )
+        
+        println("LetterSearchRequest: $searchRequest")
         return ResponseEntity.ok(letterService.getLetters(searchRequest))
     }
 
