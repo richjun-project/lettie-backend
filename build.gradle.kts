@@ -5,6 +5,7 @@ plugins {
 	id("io.spring.dependency-management") version "1.1.7"
 	kotlin("plugin.jpa") version "1.9.25"
 	kotlin("kapt") version "1.9.25"
+	id("org.flywaydb.flyway") version "10.20.1"
 }
 
 group = "com.richjun"
@@ -35,6 +36,11 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-mail")
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
+	
+	// Flyway
+	implementation("org.flywaydb:flyway-core")
+	implementation("org.flywaydb:flyway-mysql")
+	
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	implementation("io.github.cdimascio:dotenv-kotlin:6.4.1")
@@ -93,4 +99,15 @@ tasks.clean {
 	doLast {
 		file(layout.buildDirectory.dir("generated/source/kapt")).deleteRecursively()
 	}
+}
+
+// Flyway 설정
+flyway {
+	url = "jdbc:mysql://localhost:3306/dearglobe?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+	user = "dearglobe"
+	password = "rlawnfpr12"
+	locations = arrayOf("classpath:db/migration")
+	baselineOnMigrate = true
+	baselineVersion = "1"
+	validateOnMigrate = true
 }

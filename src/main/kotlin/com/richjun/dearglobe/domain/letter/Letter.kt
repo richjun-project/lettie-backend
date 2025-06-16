@@ -30,6 +30,13 @@ class Letter(
     @Column(columnDefinition = "TEXT", nullable = false)
     var content: String,
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    var letterType: LetterType = LetterType.TEXT,
+
+    @Column
+    var imageUrl: String? = null,
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     val user: User,
